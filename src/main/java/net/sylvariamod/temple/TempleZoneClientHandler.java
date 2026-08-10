@@ -1,4 +1,3 @@
-```java
 package net.sylvariamod.temple;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -555,5 +554,4 @@ public class TempleZoneClientHandler {
         return a + (b - a) * t;
     }
 }
-```
 
