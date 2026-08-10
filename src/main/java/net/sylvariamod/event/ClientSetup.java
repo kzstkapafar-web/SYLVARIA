@@ -95,6 +95,11 @@ public class ClientSetup {
             ItemBlockRenderTypes.setRenderLayer(ModBlocks.SYLVARIA_FLOWER_BELL.get(), RenderType.cutout());
             ItemBlockRenderTypes.setRenderLayer(ModBlocks.SYLVARIA_FLOWER_SPIKY.get(), RenderType.cutout());
             ItemBlockRenderTypes.setRenderLayer(ModBlocks.SYLVARIA_FLOWER_CLUSTER.get(), RenderType.cutout());
+            // ИСПРАВЛЕНО: текстура стручка (sylvaria_glow_pod.png) - классический cutout
+            // (пиксели строго alpha 0 или 255, как и у грибов/кристалла/цветов выше), но блок
+            // отсутствовал в этом списке и рендерился слоем solid() по умолчанию - прозрачные
+            // области текстуры превращались в сплошные чёрные квадраты вместо просвета.
+            ItemBlockRenderTypes.setRenderLayer(ModBlocks.SYLVARIA_GLOW_POD.get(), RenderType.cutout());
         });
     }
 
@@ -123,7 +128,8 @@ public class ClientSetup {
                 "block/sylvaria_glow_mushroom_emissive",
                 "block/sylvaria_glow_mushroom_big_emissive",
                 "block/sylvaria_glow_mushroom_small_emissive",
-                "block/sylvaria_glow_crystal_emissive"
+                "block/sylvaria_glow_crystal_emissive",
+                "block/sylvaria_glow_pod_emissive"
         }) {
             event.register(new ModelResourceLocation(
                     ResourceLocation.fromNamespaceAndPath(SylvariaMod.MODID, path),

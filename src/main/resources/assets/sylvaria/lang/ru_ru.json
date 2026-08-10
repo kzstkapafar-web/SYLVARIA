@@ -12,5 +12,10 @@
   "block.sylvaria.sylvaria_flower_star": "Звёздчатый цвет",
   "block.sylvaria.sylvaria_flower_bell": "Тайный колокольчик",
   "block.sylvaria.sylvaria_flower_spiky": "Шипастый цвет",
-  "block.sylvaria.sylvaria_flower_cluster": "Гроздь колокольчиков"
+  "block.sylvaria.sylvaria_flower_cluster": "Гроздь колокольчиков",
+  "block.sylvaria.sylvaria_glow_pod": "Светящийся стручок",
+  "block.sylvaria.sylvaria_altar": "Алтарь Сильварии",
+  "block.sylvaria.sylvaria_dark_bricks": "Тёмный кирпич Сильварии",
+  "block.sylvaria.sylvaria_dark_bricks_runed": "Рунический тёмный кирпич Сильварии",
+  "block.sylvaria.sylvaria_temple_pillar": "Колонна храма Сильварии"
 }

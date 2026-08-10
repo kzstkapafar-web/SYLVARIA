@@ -1,8 +1,10 @@
 package net.sylvariamod.block;
 
+import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -26,8 +28,27 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public class SylvariaHangingGrowthBlock extends SylvariaGlowMushroomBlock {
 
+    // ИСПРАВЛЕНО: без собственного codec() этот класс молча наследовал CODEC родителя
+    // (SylvariaGlowMushroomBlock), который создаёт SylvariaGlowMushroomBlock::new, а не
+    // SylvariaHangingGrowthBlock::new - несоответствие типа блока и его codec(), тот же класс
+    // ошибок, которого явно избегают SylvariaFlowerBlock и сам SylvariaGlowMushroomBlock (см. их
+    // комментарии: "любой конкретный наследник Block обязан переопределить codec()").
+    public static final MapCodec<SylvariaHangingGrowthBlock> CODEC =
+            simpleCodec(SylvariaHangingGrowthBlock::new);
+
+    // Single-arg constructor so simpleCodec(...) above has a matching Properties-only
+    // constructor to bind to, same as the parent class does with its own two constructors.
+    public SylvariaHangingGrowthBlock(BlockBehaviour.Properties properties) {
+        this(properties, DEFAULT_SHAPE);
+    }
+
     public SylvariaHangingGrowthBlock(BlockBehaviour.Properties properties, VoxelShape shape) {
         super(properties, shape);
+    }
+
+    @Override
+    protected MapCodec<? extends BaseEntityBlock> codec() {
+        return CODEC;
     }
 
     @Override

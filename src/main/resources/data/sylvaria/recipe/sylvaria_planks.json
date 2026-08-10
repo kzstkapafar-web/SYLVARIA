@@ -3,7 +3,7 @@
   "category": "building",
   "group": "planks",
   "ingredients": [
-    { "item": "sylvaria:sylvaria_log" }
+    { "items": [ "sylvaria:sylvaria_log", "sylvaria:sylvaria_stripped_log" ] }
   ],
   "result": {
     "id": "sylvaria:sylvaria_planks",

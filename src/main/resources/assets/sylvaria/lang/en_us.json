@@ -12,5 +12,10 @@
   "block.sylvaria.sylvaria_flower_star": "Starburst Bloom",
   "block.sylvaria.sylvaria_flower_bell": "Arcane Bellflower",
   "block.sylvaria.sylvaria_flower_spiky": "Thistledust Bloom",
-  "block.sylvaria.sylvaria_flower_cluster": "Bellcluster Vine"
+  "block.sylvaria.sylvaria_flower_cluster": "Bellcluster Vine",
+  "block.sylvaria.sylvaria_glow_pod": "Glowing Pod",
+  "block.sylvaria.sylvaria_altar": "Sylvaria Altar",
+  "block.sylvaria.sylvaria_dark_bricks": "Sylvaria Dark Bricks",
+  "block.sylvaria.sylvaria_dark_bricks_runed": "Runed Sylvaria Dark Bricks",
+  "block.sylvaria.sylvaria_temple_pillar": "Sylvaria Temple Pillar"
 }

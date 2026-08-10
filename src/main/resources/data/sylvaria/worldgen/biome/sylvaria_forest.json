@@ -52,7 +52,8 @@
     ],
     [
       "sylvaria:sylvaria_glow_crystal_cave_single",
-      "sylvaria:sylvaria_glow_crystal_cave_cluster"
+      "sylvaria:sylvaria_glow_crystal_cave_cluster",
+      "sylvaria:sylvaria_glow_crystal_cave_patch"
     ],
     [
       "minecraft:spring_water"
@@ -64,8 +65,10 @@
       "minecraft:red_mushroom_normal",
       "sylvaria:sylvaria_glow_mushroom_single",
       "sylvaria:sylvaria_glow_mushroom_cluster",
+      "sylvaria:sylvaria_glow_mushroom_patch",
       "sylvaria:sylvaria_glow_crystal_single",
       "sylvaria:sylvaria_glow_crystal_cluster",
+      "sylvaria:sylvaria_glow_crystal_patch",
       "sylvaria:sylvaria_flower_scatter",
       "sylvaria:sylvaria_flower_alley",
       "sylvaria:sylvaria_flower_meadow_star",
@@ -73,7 +76,9 @@
       "sylvaria:sylvaria_flower_meadow_spiky",
       "sylvaria:sylvaria_flower_meadow_cluster",
       "sylvaria:sylvaria_flower_meadow_star_bell",
-      "sylvaria:sylvaria_flower_meadow_spiky_cluster"
+      "sylvaria:sylvaria_flower_meadow_spiky_cluster",
+      "sylvaria:sylvaria_glow_pod_hanging",
+      "sylvaria:glow_accents"
     ],
     [
       "minecraft:freeze_top_layer"
