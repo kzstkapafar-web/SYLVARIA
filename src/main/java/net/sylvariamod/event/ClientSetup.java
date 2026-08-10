@@ -8,7 +8,8 @@ import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.event.RegisterColorHandlersEvent;
 import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
-import net.minecraftforge.client.event.RegisterGuiLayersEvent;
+import net.minecraftforge.client.event.AddGuiOverlayLayersEvent;
+import net.minecraftforge.client.gui.overlay.ForgeLayeredDraw;
 import net.sylvariamod.client.particle.SylvariaHazeParticle;
 import net.sylvariamod.particle.ModParticles;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -67,15 +68,28 @@ public class ClientSetup {
            ModBlocks.SYLVARIA_GLOW_MUSHROOM_SMALL_ITEM.get());
     }
 
-    // RegisterGuiLayersEvent - mod-шина (как и остальные Register*Event выше в этом файле),
-    // поэтому регистрируем здесь, а не в TempleZoneClientHandler (тот подписан на Forge-шину
-    // ради тик/тумана - смешивать события с разных шин в одной ручной регистрации нельзя).
-    // В 1.21.x Forge переименовал старую систему (RegisterGuiOverlaysEvent/IGuiOverlay/String-id)
-    // в эту (RegisterGuiLayersEvent/LayeredDraw.Layer/ResourceLocation-id).
+    // ИСПРАВЛЕНО (сборка от 10.08.2026 упала на этом месте): RegisterGuiLayersEvent - это
+    // класс NeoForge, в настоящем MinecraftForge его не существует ни под этим, ни под старым
+    // именем (RegisterGuiOverlaysEvent/IGuiOverlay были полностью удалены в 1.20.5+). Реальный
+    // эквивалент в MinecraftForge 1.21.1 - AddGuiOverlayLayersEvent + ForgeLayeredDraw,
+    // добавлены в форже сборки 52.1.2 (см. официальный changelog forge-1.21.1-52.1.8). Летит
+    // на mod-шину, как и было - поэтому регистрация по-прежнему живёт здесь, а не в
+    // TempleZoneClientHandler (тот на Forge-шине ради тик/тумана). Сигнатура renderOverlay
+    // (GuiGraphics, DeltaTracker) не поменялась - она и раньше, и сейчас соответствует
+    // LayeredDraw.Layer, так что сам TempleZoneClientHandler трогать не нужно.
+    //
+    // ВНИМАНИЕ: единственная непроверенная часть - точные имена констант-якорей
+    // ForgeLayeredDraw.PRE_SLEEP_STACK / HOTBAR_AND_DECOS ниже. Сам вызов addAbove(...) и
+    // класс события подтверждены по официальному changelog'у и живому рабочему коду мода на
+    // Forge 1.21.8, но полный список доступных констант ForgeLayeredDraw нигде публично не
+    // задокументирован - если сборка упадёт именно на одной из этих двух строк с "cannot find
+    // symbol", пришлите этот кусок лога, найдём точное имя.
     @SubscribeEvent
-    public static void registerTempleOverlay(RegisterGuiLayersEvent event) {
-        event.registerAboveAll(
+    public static void registerTempleOverlay(AddGuiOverlayLayersEvent event) {
+        event.getLayeredDraw().addAbove(
+                ForgeLayeredDraw.PRE_SLEEP_STACK,
                 ResourceLocation.fromNamespaceAndPath(SylvariaMod.MODID, "temple_blood_overlay"),
+                ForgeLayeredDraw.HOTBAR_AND_DECOS,
                 net.sylvariamod.temple.TempleZoneClientHandler::renderOverlay);
     }
 
