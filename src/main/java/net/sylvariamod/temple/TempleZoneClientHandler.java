@@ -1,11 +1,11 @@
 package net.sylvariamod.temple;
 
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.client.event.ViewportEvent;
+import net.minecraftforge.client.gui.overlay.ForgeGui;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.sylvariamod.SylvariaMod;
@@ -14,16 +14,29 @@ import net.sylvariamod.SylvariaMod;
  * Визуальная часть зоны храма - полностью кастомная, никаких ванильных эффектов:
  * - туман и атмосфера красятся в кровавый цвет и сгущаются (ViewportEvent.ComputeFogColor/RenderFog);
  * - в небе (в подходящее время суток) появляется собственная текстура "кровавого полумесяца"
- *   поверх обычного неба - через официальную систему именованных GUI-слоёв Forge
- *   (RegisterGuiLayersEvent - в 1.21.x Forge переименовал старую систему IGuiOverlay/
- *   RegisterGuiOverlaysEvent именно в это, по образцу LayeredDraw.Layer из ванильного
- *   Minecraft), а не через подмену 3D-рендера купола неба миксинами/рефлексией - так надёжнее
- *   и не завязано на внутренние детали рендер-пайплайна, которые легко сломать вслепую без
- *   компилятора рядом.
+ *   поверх обычного неба - через официальную систему GUI-оверлеев Forge
+ *   (RegisterGuiOverlaysEvent/IGuiOverlay).
+ *
+ * ИСПРАВЛЕНО (10.08.2026, повторно): предыдущие 3 попытки регистрации (RegisterGuiLayersEvent
+ * от NeoForge; угаданная вслепую константа HOTBAR_AND_DECOS; AddGuiOverlayLayersEvent/
+ * ForgeLayeredDraw) не подходят - все три класса появились только в Forge 58.0.9 (ветка для
+ * Minecraft 1.21.8), а этот проект собирается под Forge 52.1.14 для Minecraft 1.21.1
+ * (см. gradle.properties), где их попросту нет. Реальный, существующий в 52.x API -
+ * RegisterGuiOverlaysEvent + IGuiOverlay, с сигнатурой render(ForgeGui, GuiGraphics, float,
+ * int, int) - НЕ LayeredDraw.Layer(GuiGraphics, DeltaTracker), это разные интерфейсы.
+ * Сама регистрация по-прежнему в ClientSetup.registerTempleOverlay (mod-шина), этот класс
+ * только предоставляет статический метод нужной сигнатуры.
  *
  * Зона определяется тем же поиском ближайшего алтаря, что и на сервере (TempleUtil), но здесь
  * это отдельный, чисто визуальный расчёт на клиенте - геймплейные эффекты (урон/баффы)
  * считает только сервер, см. TempleZoneServerHandler.
+ *
+ * ВАЖНОЕ ОГРАНИЧЕНИЕ: это НЕ подменяет настоящую 3D-луну ванильного рендера неба (та рисуется
+ * в LevelRenderer.renderSky и мод её не трогает - подмена потребовала бы миксина). Красный
+ * полумесяц - это отдельная 2D-иконка, нарисованная поверх экрана в фиксированной точке (по
+ * центру, ~12% от верха), а не замена текстуры настоящей луны в небе. Обе луны будут видны
+ * одновременно, и если игрок смотрит не туда, где иконка оверлея, настоящая ванильная луна
+ * (которая может быть где угодно на экране в зависимости от угла камеры) останется как есть.
  */
 public class TempleZoneClientHandler {
 
@@ -78,33 +91,34 @@ public class TempleZoneClientHandler {
         event.setNearPlaneDistance(event.getNearPlaneDistance() * shrink);
     }
 
-    // Полноэкранный слой регистрируется отдельно, в ClientSetup.registerTempleOverlay -
-    // RegisterGuiLayersEvent летит на mod-шину, а этот класс подписан на Forge-шину
+    // Полноэкранный оверлей регистрируется отдельно, в ClientSetup.registerTempleOverlay -
+    // RegisterGuiOverlaysEvent летит на mod-шину, а этот класс подписан на Forge-шину
     // (тик/туман), так что сама регистрация живёт там, где уже гарантированно работает
     // (ClientSetup - проверенный @Mod.EventBusSubscriber(bus=MOD) класс). Сигнатура метода
-    // должна ТОЧНО совпадать с net.minecraft.client.gui.LayeredDraw.Layer#render(GuiGraphics,
-    // DeltaTracker) - это ванильный функциональный интерфейс, на который завязана вся система
-    // GUI-слоёв (и у Forge, и у самого Minecraft) начиная с 1.20.5+.
-    public static void renderOverlay(GuiGraphics graphics, DeltaTracker deltaTracker) {
+    // должна ТОЧНО совпадать с функциональным интерфейсом
+    // net.minecraftforge.client.gui.overlay.IGuiOverlay#render(ForgeGui, GuiGraphics, float,
+    // int, int) - это настоящий Forge-интерфейс для GUI-оверлеев в ветке 52.x (1.21.1),
+    // не путать с ванильным LayeredDraw.Layer(GuiGraphics, DeltaTracker), под который эта
+    // сигнатура была написана раньше по ошибке (см. комментарий класса выше).
+    public static void renderOverlay(ForgeGui gui, GuiGraphics graphics, float partialTick,
+                                      int screenWidth, int screenHeight) {
         if (intensity <= 0.001F) return;
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
 
-        int w = graphics.guiWidth();
-        int h = graphics.guiHeight();
-
         // Лёгкая кровавая дымка на весь экран - усиливается ближе к алтарю.
         int alpha = (int) (intensity * 90);
         int color = (alpha << 24) | (130 << 16) | (6 << 8) | 10;
-        graphics.fill(0, 0, w, h, color);
+        graphics.fill(0, 0, screenWidth, screenHeight, color);
 
-        // Кровавый полумесяц вместо луны - показываем только ночью, там же, где обычно видна
-        // луна (верхняя часть экрана), полностью своей текстурой поверх обычного неба.
+        // Кровавый полумесяц - показываем только ночью, отдельной 2D-иконкой поверх экрана
+        // (см. предупреждение об ограничении в комментарии класса - настоящую 3D-луну в небе
+        // это не подменяет).
         if (mc.level.isNight()) {
             int size = (int) (48 + intensity * 32);
-            int x = w / 2 - size / 2;
-            int y = (int) (h * 0.12F);
+            int x = screenWidth / 2 - size / 2;
+            int y = (int) (screenHeight * 0.12F);
             graphics.setColor(1.0F, 1.0F, 1.0F, Math.min(1.0F, intensity + 0.35F));
             graphics.blit(BLOOD_MOON_TEXTURE, x, y, 0, 0, size, size, size, size);
             graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
@@ -115,3 +129,4 @@ public class TempleZoneClientHandler {
         return a + (b - a) * t;
     }
 }
+
