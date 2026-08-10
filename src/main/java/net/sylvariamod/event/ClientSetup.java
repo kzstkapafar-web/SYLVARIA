@@ -9,7 +9,6 @@ import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.event.RegisterColorHandlersEvent;
 import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
 import net.minecraftforge.client.event.AddGuiOverlayLayersEvent;
-import net.minecraftforge.client.gui.overlay.ForgeLayeredDraw;
 import net.sylvariamod.client.particle.SylvariaHazeParticle;
 import net.sylvariamod.particle.ModParticles;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -78,19 +77,18 @@ public class ClientSetup {
     // (GuiGraphics, DeltaTracker) не поменялась - она и раньше, и сейчас соответствует
     // LayeredDraw.Layer, так что сам TempleZoneClientHandler трогать не нужно.
     //
-    // ВНИМАНИЕ: единственная непроверенная часть - точные имена констант-якорей
-    // ForgeLayeredDraw.PRE_SLEEP_STACK / HOTBAR_AND_DECOS ниже. Сам вызов addAbove(...) и
-    // класс события подтверждены по официальному changelog'у и живому рабочему коду мода на
-    // Forge 1.21.8, но полный список доступных констант ForgeLayeredDraw нигде публично не
-    // задокументирован - если сборка упадёт именно на одной из этих двух строк с "cannot find
-    // symbol", пришлите этот кусок лога, найдём точное имя.
+    // ВТОРАЯ ПОПЫТКА (первая упала на "cannot find symbol: HOTBAR_AND_DECOS" - список констант
+    // ForgeLayeredDraw нигде публично не задокументирован, гадать по одной вслепую - плохая
+    // идея). Используем вместо этого простой add(Layer) - он унаследован от ВАНИЛЬНОГО
+    // net.minecraft.client.gui.LayeredDraw (стабильный класс самого Mojang, не новый и не
+    // форджевый), просто дописывает наш слой в конец списка на момент регистрации. Формальной
+    // гарантии "строго поверх абсолютно всего", как раньше давал registerAboveAll, это не даёт -
+    // но этого достаточно в 99% случаев. Если в игре кровавый оверлей окажется НЕ поверх чего-то
+    // (маловероятно) - тогда уже прицельно искать точные имена констант ForgeLayeredDraw для
+    // addAbove(...).
     @SubscribeEvent
     public static void registerTempleOverlay(AddGuiOverlayLayersEvent event) {
-        event.getLayeredDraw().addAbove(
-                ForgeLayeredDraw.PRE_SLEEP_STACK,
-                ResourceLocation.fromNamespaceAndPath(SylvariaMod.MODID, "temple_blood_overlay"),
-                ForgeLayeredDraw.HOTBAR_AND_DECOS,
-                net.sylvariamod.temple.TempleZoneClientHandler::renderOverlay);
+        event.getLayeredDraw().add(net.sylvariamod.temple.TempleZoneClientHandler::renderOverlay);
     }
 
     @SubscribeEvent
