@@ -8,6 +8,7 @@ import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.event.RegisterColorHandlersEvent;
 import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
+import net.minecraftforge.client.event.RegisterGuiLayersEvent;
 import net.sylvariamod.client.particle.SylvariaHazeParticle;
 import net.sylvariamod.particle.ModParticles;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -66,12 +67,26 @@ public class ClientSetup {
            ModBlocks.SYLVARIA_GLOW_MUSHROOM_SMALL_ITEM.get());
     }
 
+    // RegisterGuiLayersEvent - mod-шина (как и остальные Register*Event выше в этом файле),
+    // поэтому регистрируем здесь, а не в TempleZoneClientHandler (тот подписан на Forge-шину
+    // ради тик/тумана - смешивать события с разных шин в одной ручной регистрации нельзя).
+    // В 1.21.x Forge переименовал старую систему (RegisterGuiOverlaysEvent/IGuiOverlay/String-id)
+    // в эту (RegisterGuiLayersEvent/LayeredDraw.Layer/ResourceLocation-id).
+    @SubscribeEvent
+    public static void registerTempleOverlay(RegisterGuiLayersEvent event) {
+        event.registerAboveAll(
+                ResourceLocation.fromNamespaceAndPath(SylvariaMod.MODID, "temple_blood_overlay"),
+                net.sylvariamod.temple.TempleZoneClientHandler::renderOverlay);
+    }
+
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         // Явная регистрация вместо @Mod.EventBusSubscriber - см. подробный комментарий
         // в самом SylvariaHazeSpawner про то, почему автообнаружение оказалось ненадёжным.
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(
                 net.sylvariamod.client.particle.SylvariaHazeSpawner.class);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(
+                net.sylvariamod.temple.TempleZoneClientHandler.class);
 
         event.enqueueWork(() -> {
             ItemBlockRenderTypes.setRenderLayer(ModBlocks.SYLVARIA_LEAVES.get(), RenderType.cutoutMipped());

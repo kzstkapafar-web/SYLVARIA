@@ -1,11 +1,11 @@
 package net.sylvariamod.temple;
 
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.client.event.ViewportEvent;
-import net.minecraftforge.client.gui.overlay.ForgeGui;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.sylvariamod.SylvariaMod;
@@ -14,10 +14,12 @@ import net.sylvariamod.SylvariaMod;
  * Визуальная часть зоны храма - полностью кастомная, никаких ванильных эффектов:
  * - туман и атмосфера красятся в кровавый цвет и сгущаются (ViewportEvent.ComputeFogColor/RenderFog);
  * - в небе (в подходящее время суток) появляется собственная текстура "кровавого полумесяца"
- *   поверх обычного неба - через официальную систему именованных GUI-оверлеев Forge
- *   (RegisterGuiOverlaysEvent), а не через подмену 3D-рендера купола неба миксинами/рефлексией -
- *   так надёжнее и не завязано на внутренние детали рендер-пайплайна, которые легко сломать
- *   вслепую без компилятора рядом.
+ *   поверх обычного неба - через официальную систему именованных GUI-слоёв Forge
+ *   (RegisterGuiLayersEvent - в 1.21.x Forge переименовал старую систему IGuiOverlay/
+ *   RegisterGuiOverlaysEvent именно в это, по образцу LayeredDraw.Layer из ванильного
+ *   Minecraft), а не через подмену 3D-рендера купола неба миксинами/рефлексией - так надёжнее
+ *   и не завязано на внутренние детали рендер-пайплайна, которые легко сломать вслепую без
+ *   компилятора рядом.
  *
  * Зона определяется тем же поиском ближайшего алтаря, что и на сервере (TempleUtil), но здесь
  * это отдельный, чисто визуальный расчёт на клиенте - геймплейные эффекты (урон/баффы)
@@ -76,15 +78,21 @@ public class TempleZoneClientHandler {
         event.setNearPlaneDistance(event.getNearPlaneDistance() * shrink);
     }
 
-    // Полноэкранный оверлей регистрируется отдельно, в ClientSetup.onRegisterOverlays -
-    // RegisterGuiOverlaysEvent летит на mod-шину, а этот класс подписан на Forge-шину
-    // (тик/туман), так что сама регистрация overlay'я живёт там, где уже гарантированно
-    // работает (ClientSetup - проверенный @Mod.EventBusSubscriber(bus=MOD) класс).
-    public static void renderOverlay(ForgeGui gui, GuiGraphics graphics, float partialTick, int w, int h) {
+    // Полноэкранный слой регистрируется отдельно, в ClientSetup.registerTempleOverlay -
+    // RegisterGuiLayersEvent летит на mod-шину, а этот класс подписан на Forge-шину
+    // (тик/туман), так что сама регистрация живёт там, где уже гарантированно работает
+    // (ClientSetup - проверенный @Mod.EventBusSubscriber(bus=MOD) класс). Сигнатура метода
+    // должна ТОЧНО совпадать с net.minecraft.client.gui.LayeredDraw.Layer#render(GuiGraphics,
+    // DeltaTracker) - это ванильный функциональный интерфейс, на который завязана вся система
+    // GUI-слоёв (и у Forge, и у самого Minecraft) начиная с 1.20.5+.
+    public static void renderOverlay(GuiGraphics graphics, DeltaTracker deltaTracker) {
         if (intensity <= 0.001F) return;
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
+
+        int w = graphics.guiWidth();
+        int h = graphics.guiHeight();
 
         // Лёгкая кровавая дымка на весь экран - усиливается ближе к алтарю.
         int alpha = (int) (intensity * 90);
