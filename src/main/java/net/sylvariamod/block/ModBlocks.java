@@ -195,4 +195,62 @@ public class ModBlocks {
     public static final RegistryObject<Block> SYLVARIA_FLOWER_CLUSTER = registerFlower("sylvaria_flower_cluster", 14.0D);
     public static final RegistryObject<Item> SYLVARIA_FLOWER_CLUSTER_ITEM = ITEMS.register("sylvaria_flower_cluster",
             () -> new BlockItem(SYLVARIA_FLOWER_CLUSTER.get(), new Item.Properties()));
+
+    // ---- Алтарь храма ----
+    public static final RegistryObject<Block> SYLVARIA_ALTAR = BLOCKS.register("sylvaria_altar",
+            () -> new Block(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .strength(50.0F, 1200.0F)
+                    .sound(SoundType.STONE)
+                    .requiresCorrectToolForDrops()
+                    .lightLevel(state -> 7)));
+
+    public static final RegistryObject<Item> SYLVARIA_ALTAR_ITEM = ITEMS.register("sylvaria_altar",
+            () -> new BlockItem(SYLVARIA_ALTAR.get(), new Item.Properties()));
+
+    // ---- Тёмный кирпич храма/руин ----
+    public static final RegistryObject<Block> SYLVARIA_DARK_BRICKS = BLOCKS.register("sylvaria_dark_bricks",
+            () -> new Block(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .strength(4.0F, 6.0F)
+                    .sound(SoundType.STONE)
+                    .requiresCorrectToolForDrops()));
+
+    public static final RegistryObject<Item> SYLVARIA_DARK_BRICKS_ITEM = ITEMS.register("sylvaria_dark_bricks",
+            () -> new BlockItem(SYLVARIA_DARK_BRICKS.get(), new Item.Properties()));
+
+    public static final RegistryObject<Block> SYLVARIA_DARK_BRICKS_RUNED = BLOCKS.register("sylvaria_dark_bricks_runed",
+            () -> new Block(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .strength(4.0F, 6.0F)
+                    .sound(SoundType.STONE)
+                    .requiresCorrectToolForDrops()
+                    .lightLevel(state -> 4)));
+
+    public static final RegistryObject<Item> SYLVARIA_DARK_BRICKS_RUNED_ITEM = ITEMS.register("sylvaria_dark_bricks_runed",
+            () -> new BlockItem(SYLVARIA_DARK_BRICKS_RUNED.get(), new Item.Properties()));
+
+    public static final RegistryObject<Block> SYLVARIA_TEMPLE_PILLAR = BLOCKS.register("sylvaria_temple_pillar",
+            () -> new RotatedPillarBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .strength(4.0F, 6.0F)
+                    .sound(SoundType.STONE)
+                    .requiresCorrectToolForDrops()));
+
+    public static final RegistryObject<Item> SYLVARIA_TEMPLE_PILLAR_ITEM = ITEMS.register("sylvaria_temple_pillar",
+            () -> new BlockItem(SYLVARIA_TEMPLE_PILLAR.get(), new Item.Properties()));
+
+    // ---- Подвесной светящийся стручок (крепится к нижней стороне листвы/бревна) ----
+    public static final RegistryObject<Block> SYLVARIA_GLOW_POD = BLOCKS.register("sylvaria_glow_pod",
+            () -> new net.sylvariamod.block.SylvariaHangingGrowthBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_PURPLE)
+                    .instabreak()
+                    .sound(SoundType.GRASS)
+                    .noOcclusion()
+                    .lightLevel(state -> 7)
+                    .pushReaction(PushReaction.DESTROY),
+                    net.minecraft.world.level.block.Block.box(4.0D, 4.0D, 4.0D, 12.0D, 16.0D, 12.0D)));
+
+    public static final RegistryObject<Item> SYLVARIA_GLOW_POD_ITEM = ITEMS.register("sylvaria_glow_pod",
+            () -> new BlockItem(SYLVARIA_GLOW_POD.get(), new Item.Properties()));
 }
