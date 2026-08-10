@@ -16,4 +16,11 @@ public class ModFeatures {
     // размещать блоки вдоль траектории, поэтому пишем свой Feature-класс на Java.
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> FLOWER_ALLEY =
             FEATURES.register("flower_alley", () -> new FlowerAlleyFeature(NoneFeatureConfiguration.CODEC));
+
+    // Подвесной светящийся стручок - сканирует уже сгенерированную листву и с шансом
+    // вешает sylvaria_glow_pod на её нижнюю грань. См. HangingPodFeature.
+    // Имя "hanging_pod" должно совпадать с "type" в
+    // data/sylvaria/worldgen/configured_feature/sylvaria_glow_pod_hanging.json.
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> HANGING_POD =
+            FEATURES.register("hanging_pod", () -> new HangingPodFeature(NoneFeatureConfiguration.CODEC));
 }
