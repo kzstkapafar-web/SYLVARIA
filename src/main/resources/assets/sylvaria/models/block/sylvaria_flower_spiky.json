@@ -1,0 +1,97 @@
+{
+  "credit": "Sylvaria mod - sylvaria_flower_spiky (imported from user Blockbench flower set)",
+  "ambientocclusion": false,
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "sylvaria:block/sylvaria_flower_spiky",
+    "cross": "sylvaria:block/sylvaria_flower_spiky"
+  },
+  "elements": [
+    {
+      "name": "3_shipastiy_p1",
+      "from": [
+        2.75,
+        0,
+        8
+      ],
+      "to": [
+        13.25,
+        10.5,
+        8
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          8
+        ],
+        "axis": "y",
+        "angle": 45,
+        "rescale": false
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": "#cross"
+        },
+        "south": {
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": "#cross"
+        }
+      }
+    },
+    {
+      "name": "3_shipastiy_p2",
+      "from": [
+        2.75,
+        0,
+        8
+      ],
+      "to": [
+        13.25,
+        10.5,
+        8
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          8
+        ],
+        "axis": "y",
+        "angle": -45,
+        "rescale": false
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": "#cross"
+        },
+        "south": {
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": "#cross"
+        }
+      }
+    }
+  ]
+}

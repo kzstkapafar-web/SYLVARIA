@@ -1,0 +1,97 @@
+{
+  "credit": "Sylvaria mod - sylvaria_flower_star (imported from user Blockbench flower set)",
+  "ambientocclusion": false,
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "sylvaria:block/sylvaria_flower_star",
+    "cross": "sylvaria:block/sylvaria_flower_star"
+  },
+  "elements": [
+    {
+      "name": "1_zvezda_p1",
+      "from": [
+        3.25,
+        0,
+        8
+      ],
+      "to": [
+        12.75,
+        12.5,
+        8
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          8
+        ],
+        "axis": "y",
+        "angle": 45,
+        "rescale": false
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": "#cross"
+        },
+        "south": {
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": "#cross"
+        }
+      }
+    },
+    {
+      "name": "1_zvezda_p2",
+      "from": [
+        3.25,
+        0,
+        8
+      ],
+      "to": [
+        12.75,
+        12.5,
+        8
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          8
+        ],
+        "axis": "y",
+        "angle": -45,
+        "rescale": false
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": "#cross"
+        },
+        "south": {
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": "#cross"
+        }
+      }
+    }
+  ]
+}

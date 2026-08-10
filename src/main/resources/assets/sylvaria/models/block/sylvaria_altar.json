@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "sylvaria:block/sylvaria_altar_top",
+    "bottom": "sylvaria:block/sylvaria_altar_side",
+    "side": "sylvaria:block/sylvaria_altar_side"
+  }
+}
