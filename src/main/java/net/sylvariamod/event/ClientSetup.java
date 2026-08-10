@@ -8,7 +8,7 @@ import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.event.RegisterColorHandlersEvent;
 import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
-import net.minecraftforge.client.event.AddGuiOverlayLayersEvent;
+import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.sylvariamod.client.particle.SylvariaHazeParticle;
 import net.sylvariamod.particle.ModParticles;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -67,28 +67,20 @@ public class ClientSetup {
            ModBlocks.SYLVARIA_GLOW_MUSHROOM_SMALL_ITEM.get());
     }
 
-    // ИСПРАВЛЕНО (сборка от 10.08.2026 упала на этом месте): RegisterGuiLayersEvent - это
-    // класс NeoForge, в настоящем MinecraftForge его не существует ни под этим, ни под старым
-    // именем (RegisterGuiOverlaysEvent/IGuiOverlay были полностью удалены в 1.20.5+). Реальный
-    // эквивалент в MinecraftForge 1.21.1 - AddGuiOverlayLayersEvent + ForgeLayeredDraw,
-    // добавлены в форже сборки 52.1.2 (см. официальный changelog forge-1.21.1-52.1.8). Летит
-    // на mod-шину, как и было - поэтому регистрация по-прежнему живёт здесь, а не в
-    // TempleZoneClientHandler (тот на Forge-шине ради тик/тумана). Сигнатура renderOverlay
-    // (GuiGraphics, DeltaTracker) не поменялась - она и раньше, и сейчас соответствует
-    // LayeredDraw.Layer, так что сам TempleZoneClientHandler трогать не нужно.
-    //
-    // ВТОРАЯ ПОПЫТКА (первая упала на "cannot find symbol: HOTBAR_AND_DECOS" - список констант
-    // ForgeLayeredDraw нигде публично не задокументирован, гадать по одной вслепую - плохая
-    // идея). Используем вместо этого простой add(Layer) - он унаследован от ВАНИЛЬНОГО
-    // net.minecraft.client.gui.LayeredDraw (стабильный класс самого Mojang, не новый и не
-    // форджевый), просто дописывает наш слой в конец списка на момент регистрации. Формальной
-    // гарантии "строго поверх абсолютно всего", как раньше давал registerAboveAll, это не даёт -
-    // но этого достаточно в 99% случаев. Если в игре кровавый оверлей окажется НЕ поверх чего-то
-    // (маловероятно) - тогда уже прицельно искать точные имена констант ForgeLayeredDraw для
-    // addAbove(...).
+    // ИСПРАВЛЕНО (10.08.2026, третья и окончательная попытка): AddGuiOverlayLayersEvent/
+    // ForgeLayeredDraw (использовались здесь раньше) на самом деле появились в Forge 58.0.9 -
+    // это ветка для Minecraft 1.21.8, а не 1.21.1. Проверено по официальным changelog'ам
+    // maven.minecraftforge.net - в ветке 52.x (наша, для 1.21.1, см. gradle.properties) этого
+    // класса нет вообще, компилятор не находил его отсюда крашился билд. Реальный, всё ещё
+    // живой в 52.x API - RegisterGuiOverlaysEvent + IGuiOverlay (существует с очень старых
+    // версий Forge, никуда не делся к 1.21.1). registerAboveAll гарантирует отрисовку поверх
+    // абсолютно всего остального HUD. Сигнатура renderOverlay в TempleZoneClientHandler
+    // соответственно тоже приведена к IGuiOverlay#render(ForgeGui, GuiGraphics, float, int, int)
+    // - см. комментарий в начале того класса.
     @SubscribeEvent
-    public static void registerTempleOverlay(AddGuiOverlayLayersEvent event) {
-        event.getLayeredDraw().add(net.sylvariamod.temple.TempleZoneClientHandler::renderOverlay);
+    public static void registerTempleOverlay(RegisterGuiOverlaysEvent event) {
+        event.registerAboveAll("temple_overlay",
+                net.sylvariamod.temple.TempleZoneClientHandler::renderOverlay);
     }
 
     @SubscribeEvent
