@@ -8,7 +8,6 @@ import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.event.RegisterColorHandlersEvent;
 import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
-import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.sylvariamod.client.particle.SylvariaHazeParticle;
 import net.sylvariamod.particle.ModParticles;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -67,21 +66,11 @@ public class ClientSetup {
            ModBlocks.SYLVARIA_GLOW_MUSHROOM_SMALL_ITEM.get());
     }
 
-    // ИСПРАВЛЕНО (10.08.2026, третья и окончательная попытка): AddGuiOverlayLayersEvent/
-    // ForgeLayeredDraw (использовались здесь раньше) на самом деле появились в Forge 58.0.9 -
-    // это ветка для Minecraft 1.21.8, а не 1.21.1. Проверено по официальным changelog'ам
-    // maven.minecraftforge.net - в ветке 52.x (наша, для 1.21.1, см. gradle.properties) этого
-    // класса нет вообще, компилятор не находил его отсюда крашился билд. Реальный, всё ещё
-    // живой в 52.x API - RegisterGuiOverlaysEvent + IGuiOverlay (существует с очень старых
-    // версий Forge, никуда не делся к 1.21.1). registerAboveAll гарантирует отрисовку поверх
-    // абсолютно всего остального HUD. Сигнатура renderOverlay в TempleZoneClientHandler
-    // соответственно тоже приведена к IGuiOverlay#render(ForgeGui, GuiGraphics, float, int, int)
-    // - см. комментарий в начале того класса.
-    @SubscribeEvent
-    public static void registerTempleOverlay(RegisterGuiOverlaysEvent event) {
-        event.registerAboveAll("temple_overlay",
-                net.sylvariamod.temple.TempleZoneClientHandler::renderOverlay);
-    }
+    // УБРАНО (10.08.2026): регистрация полноэкранного GUI-оверлея храма. RegisterGuiOverlaysEvent
+    // и весь связанный API (IGuiOverlay, ForgeGui) не существуют в Forge 52.1.14 - удалены Forge
+    // начиная с 1.20.5 без замены без миксинов. Подробное объяснение и подтверждение (ссылка на
+    // официальный issue Forge) - в комментарии класса TempleZoneClientHandler. Кровавый туман
+    // (ViewportEvent в TempleZoneClientHandler) по-прежнему работает и не требует этого API.
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
