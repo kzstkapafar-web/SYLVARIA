@@ -23,11 +23,11 @@ import org.joml.Vector3f;
 /**
  * Клиентская визуальная часть зоны храма.
  *
- * Возможности:
- * - постепенное изменение цвета тумана возле алтаря;
- * - сгущение тумана возле алтаря;
- * - кровавое небо;
- * - кровавый месяц ночью.
+ * Эффекты:
+ * - естественный тёмно-красный туман;
+ * - постепенное усиление тумана возле алтаря;
+ * - отсутствие красной плоскости перед камерой;
+ * - кровавая луна ночью.
  */
 public class TempleZoneClientHandler {
 
@@ -37,42 +37,58 @@ public class TempleZoneClientHandler {
                     "textures/gui/blood_moon.png"
             );
 
-    /**
-     * Расстояние, на котором перед игроком создаётся
-     * визуальная панель.
+    /*
+     * Минимальная дистанция тумана.
+     *
+     * Чем меньше значение, тем ближе начинается туман.
      */
-    private static final float PANEL_DISTANCE = 8.0F;
+    private static final float MIN_FOG_NEAR = 4.0F;
 
-    /**
-     * Размер панели кровавого неба.
+    /*
+     * Максимальная дальность тумана вне центра зоны.
      */
-    private static final float PANEL_HALF_SIZE = 18.0F;
+    private static final float NORMAL_FOG_FAR = 96.0F;
 
-    /**
-     * Вертикальное положение кровавого месяца.
+    /*
+     * Минимальная дальность тумана возле алтаря.
+     *
+     * Не ставим слишком маленькое значение,
+     * чтобы игрок не оказался внутри сплошного цвета.
+     */
+    private static final float MIN_FOG_FAR = 22.0F;
+
+    /*
+     * Вертикальное положение кровавой луны.
      */
     private static final float MOON_OFFSET_Y = 5.5F;
 
-    /**
-     * Начальный размер кровавого месяца.
+    /*
+     * Базовый размер кровавой луны.
      */
     private static final float MOON_BASE_HALF_SIZE = 1.4F;
 
-    /**
+    /*
+     * Расстояние от камеры до кровавой луны.
+     */
+    private static final float MOON_DISTANCE = 70.0F;
+
+    /*
      * Текущая сила эффекта.
      *
      * 0.0 = игрок вне зоны.
-     * 1.0 = игрок непосредственно возле алтаря.
+     * 1.0 = игрок возле алтаря.
      */
     private static float intensity = 0.0F;
 
     private static int tickCounter = 0;
 
     /**
-     * Обновление силы визуального эффекта.
+     * Обновляет интенсивность эффекта.
      */
     @SubscribeEvent
-    public static void onClientTick(TickEvent.ClientTickEvent event) {
+    public static void onClientTick(
+            TickEvent.ClientTickEvent event
+    ) {
 
         if (event.phase != TickEvent.Phase.END) {
             return;
@@ -81,8 +97,8 @@ public class TempleZoneClientHandler {
         tickCounter++;
 
         /*
-         * Нет необходимости пересчитывать расстояние
-         * каждый игровой тик.
+         * Проверяем расстояние до алтаря
+         * несколько раз в секунду.
          */
         if (tickCounter % 5 != 0) {
             return;
@@ -94,19 +110,21 @@ public class TempleZoneClientHandler {
 
         if (mc.player != null && mc.level != null) {
 
-            BlockPos altar = TempleUtil.findNearestAltar(
-                    mc.level,
-                    mc.player.blockPosition()
-            );
+            BlockPos altar =
+                    TempleUtil.findNearestAltar(
+                            mc.level,
+                            mc.player.blockPosition()
+                    );
 
             if (altar != null) {
 
-                double distance = TempleUtil.distanceTo(
-                        altar,
-                        mc.player.getX(),
-                        mc.player.getY(),
-                        mc.player.getZ()
-                );
+                double distance =
+                        TempleUtil.distanceTo(
+                                altar,
+                                mc.player.getX(),
+                                mc.player.getY(),
+                                mc.player.getZ()
+                        );
 
                 if (distance <= TempleUtil.EFFECT_RADIUS) {
 
@@ -116,30 +134,34 @@ public class TempleZoneClientHandler {
                                     / TempleUtil.EFFECT_RADIUS;
 
                     /*
-                     * Корень делает переход эффекта
-                     * более плавным возле границы зоны.
+                     * Плавное усиление эффекта.
                      */
-                    target = (float) Math.sqrt(
-                            Math.max(0.0D, linear)
-                    );
+                    target =
+                            (float) Math.sqrt(
+                                    Math.max(
+                                            0.0D,
+                                            linear
+                                    )
+                            );
                 }
             }
         }
 
         /*
-         * Плавное приближение текущего значения
-         * к целевому.
+         * Плавно изменяем интенсивность.
          */
         intensity +=
-                (target - intensity) * 0.35F;
+                (target - intensity) * 0.25F;
 
-        if (Math.abs(intensity - target) < 0.01F) {
+        if (Math.abs(intensity - target) < 0.005F) {
             intensity = target;
         }
     }
 
     /**
-     * Изменяет цвет тумана.
+     * Изменение цвета стандартного тумана Minecraft.
+     *
+     * Здесь НЕТ огромной красной панели.
      */
     @SubscribeEvent
     public static void onFogColor(
@@ -150,33 +172,55 @@ public class TempleZoneClientHandler {
             return;
         }
 
+        /*
+         * Цвет тумана.
+         *
+         * Используется тёмный бордово-фиолетовый оттенок,
+         * а не ярко-красный.
+         */
+        float targetRed = 0.24F;
+        float targetGreen = 0.025F;
+        float targetBlue = 0.07F;
+
+        /*
+         * Небольшое влияние интенсивности.
+         *
+         * Мы НЕ заменяем полностью цвет мира.
+         */
+        float colorStrength =
+                intensity * 0.55F;
+
         event.setRed(
                 lerp(
                         event.getRed(),
-                        0.55F,
-                        intensity
+                        targetRed,
+                        colorStrength
                 )
         );
 
         event.setGreen(
                 lerp(
                         event.getGreen(),
-                        0.01F,
-                        intensity
+                        targetGreen,
+                        colorStrength
                 )
         );
 
         event.setBlue(
                 lerp(
                         event.getBlue(),
-                        0.04F,
-                        intensity
+                        targetBlue,
+                        colorStrength
                 )
         );
     }
 
     /**
-     * Сгущает туман возле алтаря.
+     * Настраивает плотность тумана.
+     *
+     * Главное отличие от старого варианта:
+     * туман становится плотнее постепенно,
+     * но экран не превращается в красную стену.
      */
     @SubscribeEvent
     public static void onFogDensity(
@@ -188,35 +232,50 @@ public class TempleZoneClientHandler {
         }
 
         /*
-         * При intensity = 0:
-         * коэффициент = 1.0
+         * Плавно уменьшаем дальность видимости.
          *
-         * При intensity = 1:
-         * коэффициент = 0.1
+         * intensity = 0
+         * -> примерно 96 блоков
+         *
+         * intensity = 1
+         * -> примерно 22 блока
          */
-        float shrink =
-                1.0F - intensity * 0.9F;
+        float farDistance =
+                lerp(
+                        NORMAL_FOG_FAR,
+                        MIN_FOG_FAR,
+                        intensity
+                );
 
-        event.setFarPlaneDistance(
-                event.getFarPlaneDistance() * shrink
-        );
+        /*
+         * Возле игрока оставляем нормальную видимость.
+         */
+        float nearDistance =
+                lerp(
+                        8.0F,
+                        MIN_FOG_NEAR,
+                        intensity
+                );
 
         event.setNearPlaneDistance(
-                event.getNearPlaneDistance() * shrink
+                nearDistance
+        );
+
+        event.setFarPlaneDistance(
+                farDistance
         );
     }
 
     /**
-     * Рисует визуальную часть зоны храма.
+     * Рисует только кровавую луну.
+     *
+     * Красная панель полностью удалена.
      */
     @SubscribeEvent
     public static void onRenderLevelStage(
             RenderLevelStageEvent event
     ) {
 
-        /*
-         * Рендерим после основного уровня.
-         */
         if (event.getStage()
                 != RenderLevelStageEvent.Stage.AFTER_LEVEL) {
             return;
@@ -226,60 +285,60 @@ public class TempleZoneClientHandler {
             return;
         }
 
-        Minecraft mc = Minecraft.getInstance();
+        Minecraft mc =
+                Minecraft.getInstance();
 
-        if (mc.level == null || mc.player == null) {
+        if (mc.level == null ||
+                mc.player == null) {
             return;
         }
 
-        Camera camera = event.getCamera();
-
         /*
-         * В используемой версии Forge
-         * event.getPoseStack() может возвращать Matrix4f,
-         * поэтому напрямую использовать его как PoseStack нельзя.
-         *
-         * Создаём собственный PoseStack.
+         * Луна появляется только ночью.
          */
-        PoseStack poseStack = new PoseStack();
+        if (!mc.level.isNight()) {
+            return;
+        }
+
+        Camera camera =
+                event.getCamera();
+
+        PoseStack poseStack =
+                new PoseStack();
 
         /*
-         * Сохраняем текущее состояние OpenGL.
+         * Настройки прозрачного рендера
+         * только для луны.
          */
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
 
         RenderSystem.disableCull();
 
-        /*
-         * Объекты должны быть прозрачными.
-         */
         RenderSystem.depthMask(false);
 
         /*
-         * Панель должна отображаться поверх мира.
+         * Луна не должна перекрываться
+         * блоками перед камерой.
          */
         RenderSystem.disableDepthTest();
 
         poseStack.pushPose();
 
-        /*
-         * Направление взгляда камеры.
-         */
         Vector3f look =
                 camera.getLookVector();
 
         /*
-         * Размещаем панель перед игроком.
+         * Размещаем луну далеко перед игроком.
          */
         poseStack.translate(
-                look.x() * PANEL_DISTANCE,
-                look.y() * PANEL_DISTANCE,
-                look.z() * PANEL_DISTANCE
+                look.x() * MOON_DISTANCE,
+                look.y() * MOON_DISTANCE,
+                look.z() * MOON_DISTANCE
         );
 
         /*
-         * Поворачиваем панель вместе с камерой.
+         * Поворачиваем плоскость к камере.
          */
         poseStack.mulPose(
                 camera.rotation()
@@ -289,57 +348,34 @@ public class TempleZoneClientHandler {
                 poseStack.last().pose();
 
         /*
-         * Прозрачность кровавого неба.
+         * Чем сильнее зона,
+         * тем немного крупнее луна.
          */
-        int panelAlpha =
+        float size =
+                MOON_BASE_HALF_SIZE
+                        + intensity * 0.9F;
+
+        /*
+         * Луна появляется постепенно.
+         */
+        int alpha =
                 (int) (
                         Math.min(
                                 1.0F,
-                                intensity
-                        ) * 130.0F
+                                intensity + 0.20F
+                        ) * 255.0F
                 );
 
-        /*
-         * Кровавое небо.
-         */
-        renderColorQuad(
+        renderMoonQuad(
                 matrix,
-                PANEL_HALF_SIZE,
-                0.0F,
-                138,
-                8,
-                14,
-                panelAlpha
+                size,
+                alpha
         );
-
-        /*
-         * Кровавый месяц появляется только ночью.
-         */
-        if (mc.level.isNight()) {
-
-            float size =
-                    MOON_BASE_HALF_SIZE
-                            + intensity * 0.9F;
-
-            int moonAlpha =
-                    (int) (
-                            Math.min(
-                                    1.0F,
-                                    intensity + 0.35F
-                            ) * 255.0F
-                    );
-
-            renderMoonQuad(
-                    matrix,
-                    size,
-                    moonAlpha
-            );
-        }
 
         poseStack.popPose();
 
         /*
-         * Обязательно возвращаем состояние рендера.
+         * Возвращаем состояние рендера.
          */
         RenderSystem.enableDepthTest();
 
@@ -351,98 +387,7 @@ public class TempleZoneClientHandler {
     }
 
     /**
-     * Рисует одноцветную прозрачную панель.
-     */
-    private static void renderColorQuad(
-            Matrix4f matrix,
-            float half,
-            float offsetY,
-            int r,
-            int g,
-            int b,
-            int a
-    ) {
-
-        RenderSystem.setShader(
-                GameRenderer::getPositionColorShader
-        );
-
-        Tesselator tesselator =
-                Tesselator.getInstance();
-
-        BufferBuilder buffer =
-                tesselator.begin(
-                        VertexFormat.Mode.QUADS,
-                        DefaultVertexFormat.POSITION_COLOR
-                );
-
-        /*
-         * Нижний левый угол.
-         */
-        buffer.addVertex(
-                matrix,
-                -half,
-                offsetY - half,
-                0.0F
-        ).setColor(
-                r,
-                g,
-                b,
-                a
-        );
-
-        /*
-         * Нижний правый угол.
-         */
-        buffer.addVertex(
-                matrix,
-                half,
-                offsetY - half,
-                0.0F
-        ).setColor(
-                r,
-                g,
-                b,
-                a
-        );
-
-        /*
-         * Верхний правый угол.
-         */
-        buffer.addVertex(
-                matrix,
-                half,
-                offsetY + half,
-                0.0F
-        ).setColor(
-                r,
-                g,
-                b,
-                a
-        );
-
-        /*
-         * Верхний левый угол.
-         */
-        buffer.addVertex(
-                matrix,
-                -half,
-                offsetY + half,
-                0.0F
-        ).setColor(
-                r,
-                g,
-                b,
-                a
-        );
-
-        BufferUploader.drawWithShader(
-                buffer.buildOrThrow()
-        );
-    }
-
-    /**
-     * Рисует текстуру кровавого месяца.
+     * Рисует кровавую луну.
      */
     private static void renderMoonQuad(
             Matrix4f matrix,
@@ -468,7 +413,8 @@ public class TempleZoneClientHandler {
                         DefaultVertexFormat.POSITION_TEX_COLOR
                 );
 
-        float y = MOON_OFFSET_Y;
+        float y =
+                MOON_OFFSET_Y;
 
         /*
          * Нижний левый угол.
@@ -479,7 +425,10 @@ public class TempleZoneClientHandler {
                 y - half,
                 -0.05F
         )
-        .setUv(0.0F, 1.0F)
+        .setUv(
+                0.0F,
+                1.0F
+        )
         .setColor(
                 255,
                 255,
@@ -496,7 +445,10 @@ public class TempleZoneClientHandler {
                 y - half,
                 -0.05F
         )
-        .setUv(1.0F, 1.0F)
+        .setUv(
+                1.0F,
+                1.0F
+        )
         .setColor(
                 255,
                 255,
@@ -513,7 +465,10 @@ public class TempleZoneClientHandler {
                 y + half,
                 -0.05F
         )
-        .setUv(1.0F, 0.0F)
+        .setUv(
+                1.0F,
+                0.0F
+        )
         .setColor(
                 255,
                 255,
@@ -530,7 +485,10 @@ public class TempleZoneClientHandler {
                 y + half,
                 -0.05F
         )
-        .setUv(0.0F, 0.0F)
+        .setUv(
+                0.0F,
+                0.0F
+        )
         .setColor(
                 255,
                 255,
@@ -554,4 +512,3 @@ public class TempleZoneClientHandler {
         return a + (b - a) * t;
     }
 }
-
