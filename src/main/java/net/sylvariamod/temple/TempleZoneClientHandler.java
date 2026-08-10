@@ -1,82 +1,65 @@
 package net.sylvariamod.temple;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
-import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraft.world.level.material.FogType;
 import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.sylvariamod.SylvariaMod;
-import org.joml.Matrix4f;
-import org.joml.Vector3f;
 
 /**
  * Клиентская визуальная часть зоны храма.
  *
- * Эффекты:
- * - естественный тёмно-красный туман;
- * - постепенное усиление тумана возле алтаря;
- * - отсутствие красной плоскости перед камерой;
- * - кровавая луна ночью.
+ * Эффект:
+ * - густой тёмный магический туман;
+ * - туман начинается близко к игроку;
+ * - дальние объекты быстро теряют видимость;
+ * - нет красной панели/стекла перед экраном;
+ * - плавное включение и выключение эффекта.
  */
 public class TempleZoneClientHandler {
 
-    private static final ResourceLocation BLOOD_MOON_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(
-                    SylvariaMod.MODID,
-                    "textures/gui/blood_moon.png"
-            );
+    /*
+     * Максимальная дальность тумана,
+     * когда игрок только входит в зону.
+     */
+    private static final float OUTER_FOG_DISTANCE = 30.0F;
 
     /*
-     * Минимальная дистанция тумана.
+     * Дальность тумана в центре зоны.
      *
-     * Чем меньше значение, тем ближе начинается туман.
+     * Чем меньше значение, тем сильнее эффект.
      */
-    private static final float MIN_FOG_NEAR = 4.0F;
+    private static final float INNER_FOG_DISTANCE = 12.0F;
 
     /*
-     * Максимальная дальность тумана вне центра зоны.
+     * Расстояние, с которого начинается
+     * плотная дымка.
      */
-    private static final float NORMAL_FOG_FAR = 96.0F;
+    private static final float OUTER_FOG_START = 5.0F;
 
     /*
-     * Минимальная дальность тумана возле алтаря.
+     * Расстояние начала плотного тумана
+     * в центре зоны.
+     */
+    private static final float INNER_FOG_START = 2.5F;
+
+    /*
+     * Цвет магического тумана.
      *
-     * Не ставим слишком маленькое значение,
-     * чтобы игрок не оказался внутри сплошного цвета.
+     * Это не ярко-красный цвет.
+     * Используется тёмный бордово-фиолетовый оттенок.
      */
-    private static final float MIN_FOG_FAR = 22.0F;
+    private static final float FOG_RED = 0.20F;
+    private static final float FOG_GREEN = 0.018F;
+    private static final float FOG_BLUE = 0.055F;
 
     /*
-     * Вертикальное положение кровавой луны.
-     */
-    private static final float MOON_OFFSET_Y = 5.5F;
-
-    /*
-     * Базовый размер кровавой луны.
-     */
-    private static final float MOON_BASE_HALF_SIZE = 1.4F;
-
-    /*
-     * Расстояние от камеры до кровавой луны.
-     */
-    private static final float MOON_DISTANCE = 70.0F;
-
-    /*
-     * Текущая сила эффекта.
+     * Текущая интенсивность эффекта.
      *
-     * 0.0 = игрок вне зоны.
-     * 1.0 = игрок возле алтаря.
+     * 0.0 = вне зоны.
+     * 1.0 = центр зоны.
      */
     private static float intensity = 0.0F;
 
@@ -97,18 +80,20 @@ public class TempleZoneClientHandler {
         tickCounter++;
 
         /*
-         * Проверяем расстояние до алтаря
-         * несколько раз в секунду.
+         * Не нужно искать алтарь каждый тик.
          */
         if (tickCounter % 5 != 0) {
             return;
         }
 
-        Minecraft mc = Minecraft.getInstance();
+        Minecraft mc =
+                Minecraft.getInstance();
 
-        float target = 0.0F;
+        float target =
+                0.0F;
 
-        if (mc.player != null && mc.level != null) {
+        if (mc.player != null &&
+                mc.level != null) {
 
             BlockPos altar =
                     TempleUtil.findNearestAltar(
@@ -126,42 +111,55 @@ public class TempleZoneClientHandler {
                                 mc.player.getZ()
                         );
 
-                if (distance <= TempleUtil.EFFECT_RADIUS) {
+                if (distance <=
+                        TempleUtil.EFFECT_RADIUS) {
 
-                    double linear =
+                    double progress =
                             1.0D
                                     - distance
                                     / TempleUtil.EFFECT_RADIUS;
 
                     /*
-                     * Плавное усиление эффекта.
+                     * Делаем кривую более плавной.
                      */
-                    target =
-                            (float) Math.sqrt(
-                                    Math.max(
-                                            0.0D,
-                                            linear
+                    progress =
+                            Math.max(
+                                    0.0D,
+                                    Math.min(
+                                            1.0D,
+                                            progress
                                     )
+                            );
+
+                    target =
+                            (float) (
+                                    progress
+                                            * progress
                             );
                 }
             }
         }
 
         /*
-         * Плавно изменяем интенсивность.
+         * Очень плавное изменение.
+         *
+         * Это предотвращает мигание при переходе
+         * через границу зоны.
          */
         intensity +=
-                (target - intensity) * 0.25F;
+                (target - intensity) * 0.18F;
 
-        if (Math.abs(intensity - target) < 0.005F) {
-            intensity = target;
+        if (Math.abs(
+                intensity - target
+        ) < 0.002F) {
+
+            intensity =
+                    target;
         }
     }
 
     /**
-     * Изменение цвета стандартного тумана Minecraft.
-     *
-     * Здесь НЕТ огромной красной панели.
+     * Изменяет цвет тумана.
      */
     @SubscribeEvent
     public static void onFogColor(
@@ -172,28 +170,42 @@ public class TempleZoneClientHandler {
             return;
         }
 
-        /*
-         * Цвет тумана.
-         *
-         * Используется тёмный бордово-фиолетовый оттенок,
-         * а не ярко-красный.
-         */
-        float targetRed = 0.24F;
-        float targetGreen = 0.025F;
-        float targetBlue = 0.07F;
+        Minecraft mc =
+                Minecraft.getInstance();
 
         /*
-         * Небольшое влияние интенсивности.
+         * Не применяем эффект под водой,
+         * в лаве и других специальных средах.
+         */
+        if (mc.gameRenderer
+                .getMainCamera()
+                .getFluidInCamera()
+                != FogType.NONE) {
+
+            return;
+        }
+
+        /*
+         * Ограничиваем силу окрашивания.
          *
-         * Мы НЕ заменяем полностью цвет мира.
+         * Это важно:
+         * мир не должен превращаться
+         * в полностью красный экран.
          */
         float colorStrength =
-                intensity * 0.55F;
+                0.30F
+                        + intensity * 0.35F;
+
+        colorStrength =
+                Math.min(
+                        colorStrength,
+                        0.65F
+                );
 
         event.setRed(
                 lerp(
                         event.getRed(),
-                        targetRed,
+                        FOG_RED,
                         colorStrength
                 )
         );
@@ -201,7 +213,7 @@ public class TempleZoneClientHandler {
         event.setGreen(
                 lerp(
                         event.getGreen(),
-                        targetGreen,
+                        FOG_GREEN,
                         colorStrength
                 )
         );
@@ -209,18 +221,19 @@ public class TempleZoneClientHandler {
         event.setBlue(
                 lerp(
                         event.getBlue(),
-                        targetBlue,
+                        FOG_BLUE,
                         colorStrength
                 )
         );
     }
 
     /**
-     * Настраивает плотность тумана.
+     * Управляет дальностью тумана.
      *
-     * Главное отличие от старого варианта:
-     * туман становится плотнее постепенно,
-     * но экран не превращается в красную стену.
+     * Именно здесь создаётся эффект:
+     *
+     * близкие объекты видны нормально,
+     * дальние быстро исчезают в дымке.
      */
     @SubscribeEvent
     public static void onFogDensity(
@@ -231,30 +244,60 @@ public class TempleZoneClientHandler {
             return;
         }
 
+        Minecraft mc =
+                Minecraft.getInstance();
+
         /*
-         * Плавно уменьшаем дальность видимости.
+         * Не вмешиваемся в воду, лаву и другие жидкости.
+         */
+        if (mc.gameRenderer
+                .getMainCamera()
+                .getFluidInCamera()
+                != FogType.NONE) {
+
+            return;
+        }
+
+        /*
+         * Плавно уменьшаем дальность.
          *
-         * intensity = 0
-         * -> примерно 96 блоков
+         * При слабом эффекте:
+         * около 30 блоков.
          *
-         * intensity = 1
-         * -> примерно 22 блока
+         * В центре:
+         * около 12 блоков.
          */
         float farDistance =
                 lerp(
-                        NORMAL_FOG_FAR,
-                        MIN_FOG_FAR,
+                        OUTER_FOG_DISTANCE,
+                        INNER_FOG_DISTANCE,
                         intensity
                 );
 
         /*
-         * Возле игрока оставляем нормальную видимость.
+         * Туман начинается очень близко.
          */
         float nearDistance =
                 lerp(
-                        8.0F,
-                        MIN_FOG_NEAR,
+                        OUTER_FOG_START,
+                        INNER_FOG_START,
                         intensity
+                );
+
+        /*
+         * Дополнительная защита от слишком
+         * маленьких значений.
+         */
+        nearDistance =
+                Math.max(
+                        nearDistance,
+                        1.5F
+                );
+
+        farDistance =
+                Math.max(
+                        farDistance,
+                        nearDistance + 4.0F
                 );
 
         event.setNearPlaneDistance(
@@ -263,241 +306,6 @@ public class TempleZoneClientHandler {
 
         event.setFarPlaneDistance(
                 farDistance
-        );
-    }
-
-    /**
-     * Рисует только кровавую луну.
-     *
-     * Красная панель полностью удалена.
-     */
-    @SubscribeEvent
-    public static void onRenderLevelStage(
-            RenderLevelStageEvent event
-    ) {
-
-        if (event.getStage()
-                != RenderLevelStageEvent.Stage.AFTER_LEVEL) {
-            return;
-        }
-
-        if (intensity <= 0.001F) {
-            return;
-        }
-
-        Minecraft mc =
-                Minecraft.getInstance();
-
-        if (mc.level == null ||
-                mc.player == null) {
-            return;
-        }
-
-        /*
-         * Луна появляется только ночью.
-         */
-        if (!mc.level.isNight()) {
-            return;
-        }
-
-        Camera camera =
-                event.getCamera();
-
-        PoseStack poseStack =
-                new PoseStack();
-
-        /*
-         * Настройки прозрачного рендера
-         * только для луны.
-         */
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-
-        RenderSystem.disableCull();
-
-        RenderSystem.depthMask(false);
-
-        /*
-         * Луна не должна перекрываться
-         * блоками перед камерой.
-         */
-        RenderSystem.disableDepthTest();
-
-        poseStack.pushPose();
-
-        Vector3f look =
-                camera.getLookVector();
-
-        /*
-         * Размещаем луну далеко перед игроком.
-         */
-        poseStack.translate(
-                look.x() * MOON_DISTANCE,
-                look.y() * MOON_DISTANCE,
-                look.z() * MOON_DISTANCE
-        );
-
-        /*
-         * Поворачиваем плоскость к камере.
-         */
-        poseStack.mulPose(
-                camera.rotation()
-        );
-
-        Matrix4f matrix =
-                poseStack.last().pose();
-
-        /*
-         * Чем сильнее зона,
-         * тем немного крупнее луна.
-         */
-        float size =
-                MOON_BASE_HALF_SIZE
-                        + intensity * 0.9F;
-
-        /*
-         * Луна появляется постепенно.
-         */
-        int alpha =
-                (int) (
-                        Math.min(
-                                1.0F,
-                                intensity + 0.20F
-                        ) * 255.0F
-                );
-
-        renderMoonQuad(
-                matrix,
-                size,
-                alpha
-        );
-
-        poseStack.popPose();
-
-        /*
-         * Возвращаем состояние рендера.
-         */
-        RenderSystem.enableDepthTest();
-
-        RenderSystem.depthMask(true);
-
-        RenderSystem.enableCull();
-
-        RenderSystem.disableBlend();
-    }
-
-    /**
-     * Рисует кровавую луну.
-     */
-    private static void renderMoonQuad(
-            Matrix4f matrix,
-            float half,
-            int alpha
-    ) {
-
-        RenderSystem.setShader(
-                GameRenderer::getPositionTexColorShader
-        );
-
-        RenderSystem.setShaderTexture(
-                0,
-                BLOOD_MOON_TEXTURE
-        );
-
-        Tesselator tesselator =
-                Tesselator.getInstance();
-
-        BufferBuilder buffer =
-                tesselator.begin(
-                        VertexFormat.Mode.QUADS,
-                        DefaultVertexFormat.POSITION_TEX_COLOR
-                );
-
-        float y =
-                MOON_OFFSET_Y;
-
-        /*
-         * Нижний левый угол.
-         */
-        buffer.addVertex(
-                matrix,
-                -half,
-                y - half,
-                -0.05F
-        )
-        .setUv(
-                0.0F,
-                1.0F
-        )
-        .setColor(
-                255,
-                255,
-                255,
-                alpha
-        );
-
-        /*
-         * Нижний правый угол.
-         */
-        buffer.addVertex(
-                matrix,
-                half,
-                y - half,
-                -0.05F
-        )
-        .setUv(
-                1.0F,
-                1.0F
-        )
-        .setColor(
-                255,
-                255,
-                255,
-                alpha
-        );
-
-        /*
-         * Верхний правый угол.
-         */
-        buffer.addVertex(
-                matrix,
-                half,
-                y + half,
-                -0.05F
-        )
-        .setUv(
-                1.0F,
-                0.0F
-        )
-        .setColor(
-                255,
-                255,
-                255,
-                alpha
-        );
-
-        /*
-         * Верхний левый угол.
-         */
-        buffer.addVertex(
-                matrix,
-                -half,
-                y + half,
-                -0.05F
-        )
-        .setUv(
-                0.0F,
-                0.0F
-        )
-        .setColor(
-                255,
-                255,
-                255,
-                alpha
-        );
-
-        BufferUploader.drawWithShader(
-                buffer.buildOrThrow()
         );
     }
 
