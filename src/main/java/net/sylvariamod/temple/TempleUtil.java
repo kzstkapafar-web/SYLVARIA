@@ -11,11 +11,17 @@ import net.sylvariamod.block.ModBlocks;
  */
 public class TempleUtil {
 
-    // Радиус реального воздействия зоны храма (блоков).
+    // Радиус реального воздействия зоны храма (блоков). Единственное число, которым
+    // управляется вся зона - меняешь его здесь, и меняется и урон/эффекты, и синхронизация,
+    // и (через AltarSpawnGuard) радиус запрета спавна.
     public static final int EFFECT_RADIUS = 10;
 
     // Немного шире эффекта, чтобы не терять храм у самой границы радиуса при поиске.
     private static final int SEARCH_RADIUS = 12;
+
+    // Радиус, в котором запрещён обычный ванильный спавн мобов (см. AltarSpawnGuard).
+    // Чуть шире EFFECT_RADIUS - площадка перед алтарём не должна становиться ареной.
+    public static final int NO_SPAWN_RADIUS = 14;
 
     public static BlockPos findNearestAltar(LevelAccessor level, BlockPos center) {
         BlockPos.MutableBlockPos mutable = new BlockPos.MutableBlockPos();

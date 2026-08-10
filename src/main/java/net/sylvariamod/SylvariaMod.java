@@ -7,7 +7,8 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.sylvariamod.block.ModBlockEntities;
 import net.sylvariamod.block.ModBlocks;
 import net.sylvariamod.particle.ModParticles;
-import net.sylvariamod.temple.TempleZoneServerHandler;
+import net.sylvariamod.spawn.AltarSpawnGuard;
+import net.sylvariamod.temple.DeathZoneManager;
 import net.sylvariamod.worldgen.ModFeatures;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,16 +31,16 @@ public class SylvariaMod {
         ModParticles.PARTICLE_TYPES.register(modEventBus);
         ModFeatures.FEATURES.register(modEventBus);
 
-        // ИСПРАВЛЕНО (10.08.2026): TempleZoneServerHandler (убийство животных у алтаря,
-        // эффекты Darkness/Weakness на игрока) содержал явный комментарий "регистрируется из
-        // SylvariaMod", но по факту нигде не регистрировался - ни здесь, ни через
-        // @Mod.EventBusSubscriber на классе (там его тоже нет). Из-за этого onServerTick
-        // никогда не подписывался на шину и вся серверная логика зоны храма молча не работала:
-        // животные не умирали, эффекты не накладывались - при этом клиентский туман работал
-        // независимо (TempleZoneClientHandler регистрируется отдельно, в ClientSetup), из-за
-        // чего баг был незаметен по логам (нет ни ошибки, ни исключения - просто событие не
-        // долетало ни до одного метода).
-        MinecraftForge.EVENT_BUS.register(TempleZoneServerHandler.class);
+        // ПЕРЕРАБОТАНО (аудит алтаря/смертельной зоны): TempleZoneServerHandler заменён на
+        // DeathZoneManager - единственный источник истины по зоне храма, проклятию и условию
+        // кровавой луны, рассылающий состояние клиенту через сеть (см. network/ModNetworking).
+        // Регистрация по-прежнему явная (см. историю правок про ненадёжность
+        // @Mod.EventBusSubscriber в этой сборке для похожего кейса с частицами).
+        MinecraftForge.EVENT_BUS.register(DeathZoneManager.class);
+
+        // Запрет ванильного естественного спавна мобов в радиусе алтаря (см. AltarSpawnGuard) -
+        // раньше такой проверки не существовало вовсе, поэтому мобы спавнились прямо у алтаря.
+        MinecraftForge.EVENT_BUS.register(AltarSpawnGuard.class);
 
         LOGGER.info("Sylvaria mod initializing - the forest awakens");
     }
