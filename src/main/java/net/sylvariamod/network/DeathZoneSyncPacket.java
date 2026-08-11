@@ -1,19 +1,19 @@
 package net.sylvariamod.network;
 
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.network.CustomPayloadEvent;
-import net.sylvariamod.client.state.ClientDeathZoneState;
 
 /**
- * ИСПРАВЛЕНО по фактическим ошибкам компилятора (два лога подряд) + сверке с реальным
- * исходником Forge на GitHub (MinecraftForge/MinecraftForge, ветка 1.21.x, файл
- * src/main/java/net/minecraftforge/network/simple/handler/SimpleHandlerFlow.java) - в этой
- * версии Forge класс контекста пакета называется CustomPayloadEvent.Context, а не
- * NetworkEvent.Context (последнего в этой сборке не существует вообще - компилятор дважды
- * подряд подтвердил: "cannot find symbol: class NetworkEvent"). И вместо
- * Supplier&lt;Context&gt; обработчик теперь получает Context НАПРЯМУЮ, без обёртки в Supplier -
- * это тоже подтверждено компилятором явно ("Context cannot be converted to Supplier<Context>"
- * при попытке передать старую сигнатуру).
+ * ИСПРАВЛЕНО (третья попытка) по фактическим ошибкам компилятора: ни NetworkEvent.Context, ни
+ * CustomPayloadEvent.Context не существуют в этой сборке Forge под теми именами и в тех
+ * пакетах, что я пробовал - оба варианта компилятор дважды прямо отверг
+ * ("cannot find symbol"). Вместо того чтобы гадать имя типа Context в третий раз, стратегия
+ * поменяна: класс пакета больше НЕ содержит handle()/не импортирует Context вообще - вся
+ * регистрация (включая обработчик) теперь в ModNetworking.register() через ЛЯМБДУ, а не
+ * method reference. У лямбды тип параметра выводится компилятором автоматически из
+ * сигнатуры consumerMainThread (она УЖЕ подтверждена компилятором как существующая, просто
+ * с неизвестным вторым типом-параметром) - значит нам не нужно знать точное имя Context,
+ * чтобы код скомпилировался. Это устраняет саму категорию ошибки, а не конкретное её
+ * проявление.
  */
 public class DeathZoneSyncPacket {
 
@@ -58,11 +58,5 @@ public class DeathZoneSyncPacket {
         int curseLevel = buf.readVarInt();
         boolean bloodMoonActive = buf.readBoolean();
         return new DeathZoneSyncPacket(inZone, intensity, curseLevel, bloodMoonActive);
-    }
-
-    /** Выполняется на клиенте. Context здесь уже "живой" объект, не Supplier - вызывается сразу. */
-    public static void handle(DeathZoneSyncPacket packet, CustomPayloadEvent.Context ctx) {
-        ctx.enqueueWork(() -> ClientDeathZoneState.apply(packet));
-        ctx.setPacketHandled(true);
     }
 }
