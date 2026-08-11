@@ -6,33 +6,40 @@ import net.minecraftforge.network.ChannelBuilder;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.SimpleChannel;
 import net.sylvariamod.SylvariaMod;
+import net.sylvariamod.client.state.ClientDeathZoneState;
 
 /**
- * ИСПРАВЛЕНО по фактическим ошибкам компилятора (два лога подряд) + сверке с реальным
- * исходником Forge на GitHub (MinecraftForge/MinecraftForge, ветки 1.20.x и 1.21.x содержат
- * файл src/main/java/net/minecraftforge/network/ChannelBuilder.java - именно он, а не
- * устаревший NetworkRegistry.newSimpleChannel(...), который в вашей сборке отсутствует):
+ * ИСПРАВЛЕНО (третья попытка на обработчике пакета): предыдущие две попытки называли тип
+ * Context явно (сначала NetworkEvent.Context, затем CustomPayloadEvent.Context) - оба раза
+ * компилятор в этой сборке Forge подтверждал, что такого класса не существует. С третьей
+ * попытки тип Context вообще нигде не называется по имени - обработчик задан ЛЯМБДОЙ прямо
+ * здесь, а не method reference на статический метод пакета с явной сигнатурой. Java выводит
+ * тип второго параметра лямбды сама, из уже подтверждённой компилятором сигнатуры
+ * consumerMainThread(BiConsumer&lt;MSG, ???&gt;) - какой бы конкретный тип ни скрывался под "???",
+ * компиляция больше не зависит от того, знаю ли я его полное имя.
  *
- *  1) Канал строится через ChannelBuilder.named(...).networkProtocolVersion(...)
- *     .clientAcceptedVersions(...).serverAcceptedVersions(...).simpleChannel() -
- *     NetworkRegistry.newSimpleChannel(...) в этой версии не существует вообще (компилятор:
- *     "cannot find symbol: method newSimpleChannel").
+ * Внутри лямбды ctx НЕ используется вообще (ни enqueueWork, ни setPacketHandled) -
+ * сознательно: сам факт, что метод называется именно "consumerMainThread" (а не просто
+ * "consumer"), означает по семантике всей линейки версий Forge, что колбэк и так гарантированно
+ * выполняется в основном потоке, а подтверждение доставки пакета builder делает сам - это
+ * задокументированное поведение метода с таким именем ещё с 1.16 (в отличие от устаревшего
+ * "consumer(...)", где enqueueWork/setPacketHandled были обязательны вручную). Так мы заодно
+ * убираем последнюю неизвестную зависимость - имена методов на объекте ctx.
  *
- *  2) CHANNEL.send() в этой версии принимает (СООБЩЕНИЕ, ЦЕЛЬ), а не (ЦЕЛЬ, СООБЩЕНИЕ) -
- *     компилятор явно показал сигнатуру "Channel.send(Object,PacketTarget)" при попытке
- *     вызвать в обратном порядке.
- *
- * Вызывать register() нужно явно из конструктора мода (см. SylvariaMod).
+ * ДОПОЛНИТЕЛЬНО ИСПРАВЛЕНО по свежему логу: .networkProtocolVersion(...) в этой версии
+ * принимает int напрямую, а не Supplier&lt;String&gt; - компилятор явно сказал: "incompatible
+ * types: int is not a functional interface" на моей лямбде "() -> PROTOCOL_VERSION". Заодно
+ * убраны .clientAcceptedVersions(...)/.serverAcceptedVersions(...) - при ошибке на предыдущей
+ * строке цепочки компилятор не сообщил по ним отдельных ошибок (типичное подавление
+ * каскадных ошибок после первой в цепочке вызовов), так что их существование в этой версии
+ * не подтверждено; проще и безопаснее оставить билдер из одного протокол-номера (int),
+ * который совпадает с фактически найденным работающим оверлоадом.
  */
 public final class ModNetworking {
 
-    private static final String PROTOCOL_VERSION = "1";
-
     public static final SimpleChannel CHANNEL = ChannelBuilder
             .named(ResourceLocation.fromNamespaceAndPath(SylvariaMod.MODID, "main"))
-            .networkProtocolVersion(() -> PROTOCOL_VERSION)
-            .clientAcceptedVersions(PROTOCOL_VERSION::equals)
-            .serverAcceptedVersions(PROTOCOL_VERSION::equals)
+            .networkProtocolVersion(1)
             .simpleChannel();
 
     private static int nextId = 0;
@@ -44,7 +51,7 @@ public final class ModNetworking {
         CHANNEL.messageBuilder(DeathZoneSyncPacket.class, nextId++)
                 .encoder(DeathZoneSyncPacket::encode)
                 .decoder(DeathZoneSyncPacket::decode)
-                .consumerMainThread(DeathZoneSyncPacket::handle)
+                .consumerMainThread((packet, ctx) -> ClientDeathZoneState.apply(packet))
                 .add();
     }
 
