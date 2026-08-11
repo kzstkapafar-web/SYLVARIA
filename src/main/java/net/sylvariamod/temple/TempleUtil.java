@@ -23,6 +23,20 @@ public class TempleUtil {
     // Чуть шире EFFECT_RADIUS - площадка перед алтарём не должна становиться ареной.
     public static final int NO_SPAWN_RADIUS = 14;
 
+    /**
+     * ИСПРАВЛЕНО (найдено по логу зависания на "Подготовка области возрождения"): раньше
+     * этот метод сканировал блоки БЕЗ проверки, загружен ли чанк. AltarSpawnGuard вызывает
+     * findNearestAltar на КАЖДОЕ появление сущности в мире (EntityJoinLevelEvent) - в том
+     * числе во время генерации спавн-зоны, когда чанк вокруг только что созданной сущности
+     * ещё может быть не сгенерирован. level.getBlockState(...) на незагруженной позиции
+     * способен синхронно запустить генерацию этого чанка - а поскольку сам вызов происходит
+     * ИЗНУТРИ уже идущей генерации мира, это реентрантный вызов в генератор чанков, который
+     * к этому не готов - и приводит к зависанию/дедлоку ровно в той точке, что видна в логе.
+     *
+     * Теперь чанк каждой колонки (x,z) проверяется на загруженность ОДИН раз перед тем, как
+     * сканировать 25 блоков по Y в ней - если чанк не загружен, колонка просто пропускается
+     * (трактуется как "алтаря здесь нет"), вместо того чтобы форсировать его загрузку.
+     */
     public static BlockPos findNearestAltar(LevelAccessor level, BlockPos center) {
         BlockPos.MutableBlockPos mutable = new BlockPos.MutableBlockPos();
         BlockPos nearest = null;
@@ -31,8 +45,12 @@ public class TempleUtil {
 
         for (int dx = -SEARCH_RADIUS; dx <= SEARCH_RADIUS; dx++) {
             for (int dz = -SEARCH_RADIUS; dz <= SEARCH_RADIUS; dz++) {
+                int x = cx + dx, z = cz + dz;
+                if (!level.hasChunk(x >> 4, z >> 4)) {
+                    continue; // не форсируем загрузку/генерацию чанка - просто пропускаем
+                }
                 for (int dy = -SEARCH_RADIUS; dy <= SEARCH_RADIUS; dy++) {
-                    int x = cx + dx, y = cy + dy, z = cz + dz;
+                    int y = cy + dy;
                     mutable.set(x, y, z);
                     if (level.getBlockState(mutable).is(ModBlocks.SYLVARIA_ALTAR.get())) {
                         long d2 = (long) dx * dx + (long) dy * dy + (long) dz * dz;
