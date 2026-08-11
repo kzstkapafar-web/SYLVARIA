@@ -1,21 +1,19 @@
 package net.sylvariamod.network;
 
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.network.NetworkEvent;
+import net.minecraftforge.network.CustomPayloadEvent;
 import net.sylvariamod.client.state.ClientDeathZoneState;
 
-import java.util.function.Supplier;
-
 /**
- * ИСПРАВЛЕНО по официальной документации Forge (docs.minecraftforge.net/en/latest/networking/
- * simpleimpl/, ветка 1.21.x - сверено дословно): классический SimpleChannel API - актуальный
- * и единственный задокументированный способ на сегодня для реального (не NeoForge) Forge,
- * с сигнатурой handle(MSG, Supplier&lt;NetworkEvent.Context&gt;) в точности как здесь.
- * Единственная реальная ошибка предыдущей сборки была в ModNetworking (неверный подпакет
- * ".simple" у SimpleChannel) - она, судя по всему, дополнительно вызвала каскадную ложную
- * ошибку компилятора и для этого файла ("cannot find symbol: NetworkEvent" в том же пакете,
- * который на самом деле резолвится нормально, как только соседний импорт SimpleChannel
- * перестаёт падать) - сам класс DeathZoneSyncPacket не менялся.
+ * ИСПРАВЛЕНО по фактическим ошибкам компилятора (два лога подряд) + сверке с реальным
+ * исходником Forge на GitHub (MinecraftForge/MinecraftForge, ветка 1.21.x, файл
+ * src/main/java/net/minecraftforge/network/simple/handler/SimpleHandlerFlow.java) - в этой
+ * версии Forge класс контекста пакета называется CustomPayloadEvent.Context, а не
+ * NetworkEvent.Context (последнего в этой сборке не существует вообще - компилятор дважды
+ * подряд подтвердил: "cannot find symbol: class NetworkEvent"). И вместо
+ * Supplier&lt;Context&gt; обработчик теперь получает Context НАПРЯМУЮ, без обёртки в Supplier -
+ * это тоже подтверждено компилятором явно ("Context cannot be converted to Supplier<Context>"
+ * при попытке передать старую сигнатуру).
  */
 public class DeathZoneSyncPacket {
 
@@ -62,13 +60,8 @@ public class DeathZoneSyncPacket {
         return new DeathZoneSyncPacket(inZone, intensity, curseLevel, bloodMoonActive);
     }
 
-    /**
-     * Выполняется на клиенте в основном потоке (enqueueWork). Отправитель на сервере -
-     * ServerPlayer, но этот метод сам по себе универсален и ничего не знает про отправителя -
-     * NetworkEvent.Context здесь только за тем, чтобы вызвать setPacketHandled(true).
-     */
-    public static void handle(DeathZoneSyncPacket packet, Supplier<NetworkEvent.Context> ctxSupplier) {
-        NetworkEvent.Context ctx = ctxSupplier.get();
+    /** Выполняется на клиенте. Context здесь уже "живой" объект, не Supplier - вызывается сразу. */
+    public static void handle(DeathZoneSyncPacket packet, CustomPayloadEvent.Context ctx) {
         ctx.enqueueWork(() -> ClientDeathZoneState.apply(packet));
         ctx.setPacketHandled(true);
     }

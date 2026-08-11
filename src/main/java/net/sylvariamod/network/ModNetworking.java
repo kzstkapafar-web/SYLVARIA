@@ -2,25 +2,25 @@ package net.sylvariamod.network;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.ChannelBuilder;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.SimpleChannel;
 import net.sylvariamod.SylvariaMod;
 
 /**
- * ИСПРАВЛЕНО по официальной документации Forge (docs.minecraftforge.net, ветка 1.21.x,
- * раздел Networking -> SimpleImpl - сверено дословно с текущим кодом на странице):
+ * ИСПРАВЛЕНО по фактическим ошибкам компилятора (два лога подряд) + сверке с реальным
+ * исходником Forge на GitHub (MinecraftForge/MinecraftForge, ветки 1.20.x и 1.21.x содержат
+ * файл src/main/java/net/minecraftforge/network/ChannelBuilder.java - именно он, а не
+ * устаревший NetworkRegistry.newSimpleChannel(...), который в вашей сборке отсутствует):
  *
- *  1) SimpleChannel в актуальной версии Forge лежит ПРЯМО в пакете net.minecraftforge.network,
- *     без подпакета ".simple" - именно этот лишний ".simple" и был причиной ошибки
- *     "cannot find symbol: class SimpleChannel" в предыдущей сборке.
+ *  1) Канал строится через ChannelBuilder.named(...).networkProtocolVersion(...)
+ *     .clientAcceptedVersions(...).serverAcceptedVersions(...).simpleChannel() -
+ *     NetworkRegistry.newSimpleChannel(...) в этой версии не существует вообще (компилятор:
+ *     "cannot find symbol: method newSimpleChannel").
  *
- *  2) PacketDistributor.PLAYER.with(...) в актуальной версии принимает ServerPlayer НАПРЯМУЮ,
- *     а не Supplier<ServerPlayer> - официальный пример из документации: 
- *     `INSTANCE.send(PacketDistributor.PLAYER.with(serverPlayer), new MyMessage());`
- *     Раньше (в старых версиях Forge, судя по всему тогда, когда писался большой массив
- *     туториалов в интернете) это был `.with(() -> player)` - отсюда и ошибка компилятора
- *     "incompatible types: ServerPlayer is not a functional interface".
+ *  2) CHANNEL.send() в этой версии принимает (СООБЩЕНИЕ, ЦЕЛЬ), а не (ЦЕЛЬ, СООБЩЕНИЕ) -
+ *     компилятор явно показал сигнатуру "Channel.send(Object,PacketTarget)" при попытке
+ *     вызвать в обратном порядке.
  *
  * Вызывать register() нужно явно из конструктора мода (см. SylvariaMod).
  */
@@ -28,12 +28,12 @@ public final class ModNetworking {
 
     private static final String PROTOCOL_VERSION = "1";
 
-    public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            ResourceLocation.fromNamespaceAndPath(SylvariaMod.MODID, "main"),
-            () -> PROTOCOL_VERSION,
-            PROTOCOL_VERSION::equals,
-            PROTOCOL_VERSION::equals
-    );
+    public static final SimpleChannel CHANNEL = ChannelBuilder
+            .named(ResourceLocation.fromNamespaceAndPath(SylvariaMod.MODID, "main"))
+            .networkProtocolVersion(() -> PROTOCOL_VERSION)
+            .clientAcceptedVersions(PROTOCOL_VERSION::equals)
+            .serverAcceptedVersions(PROTOCOL_VERSION::equals)
+            .simpleChannel();
 
     private static int nextId = 0;
 
@@ -50,6 +50,6 @@ public final class ModNetworking {
 
     /** Единственная точка отправки состояния зоны - используется из DeathZoneManager. */
     public static void sendToPlayer(ServerPlayer player, DeathZoneSyncPacket packet) {
-        CHANNEL.send(PacketDistributor.PLAYER.with(player), packet);
+        CHANNEL.send(packet, PacketDistributor.PLAYER.with(player));
     }
 }
