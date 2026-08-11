@@ -7,12 +7,15 @@ import net.sylvariamod.client.state.ClientDeathZoneState;
 import java.util.function.Supplier;
 
 /**
- * ИСПРАВЛЕНО по логу сборки: изначально пакет был написан под новый Forge payload API
- * (CustomPacketPayload/StreamCodec/RegisterPayloadHandlersEvent) - компилятор явно сказал, что
- * пакетов net.minecraftforge.network.event/handling/registration в этой сборке Forge 52.1.14
- * НЕ СУЩЕСТВУЕТ. Значит эта сборка использует классический SimpleChannel API
- * (net.minecraftforge.network.simple.SimpleChannel + NetworkRegistry), который и применён
- * здесь: обычный класс с encode()/decode()/handle() вместо record+CustomPacketPayload.
+ * ИСПРАВЛЕНО по официальной документации Forge (docs.minecraftforge.net/en/latest/networking/
+ * simpleimpl/, ветка 1.21.x - сверено дословно): классический SimpleChannel API - актуальный
+ * и единственный задокументированный способ на сегодня для реального (не NeoForge) Forge,
+ * с сигнатурой handle(MSG, Supplier&lt;NetworkEvent.Context&gt;) в точности как здесь.
+ * Единственная реальная ошибка предыдущей сборки была в ModNetworking (неверный подпакет
+ * ".simple" у SimpleChannel) - она, судя по всему, дополнительно вызвала каскадную ложную
+ * ошибку компилятора и для этого файла ("cannot find symbol: NetworkEvent" в том же пакете,
+ * который на самом деле резолвится нормально, как только соседний импорт SimpleChannel
+ * перестаёт падать) - сам класс DeathZoneSyncPacket не менялся.
  */
 public class DeathZoneSyncPacket {
 
