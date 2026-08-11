@@ -1,39 +1,45 @@
 package net.sylvariamod.spawn;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.entity.MobSpawnType;
-import net.minecraftforge.event.entity.living.LivingSpawnEvent;
-import net.minecraftforge.eventbus.api.Event;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.sylvariamod.temple.TempleUtil;
 
 /**
- * Запрещает ванильный ЕСТЕСТВЕННЫЙ спавн мобов рядом с алтарём (см. аудит: причина была не
- * в баге, а в отсутствии этой проверки вообще - список spawners в sylvaria_forest.json не
- * знает о позиции алтаря). Только MobSpawnType.NATURAL - спавнеры, яйца спавна, команды и
- * другой мод-контент рядом с алтарём по-прежнему работают, если это когда-нибудь понадобится
- * (например, собственные "специальные события" алтаря из будущих задач).
+ * ИСПРАВЛЕНО по логу сборки: класс net.minecraftforge.event.entity.living.LivingSpawnEvent в
+ * этой сборке Forge 52.1.14 не существует (компилятор явно сказал: "cannot find symbol", хотя
+ * сам пакет net.minecraftforge.event.entity.living присутствует - конкретно этого класса в
+ * нём нет; похоже, спавн-события были в этой версии переименованы/перенесены). Вместо
+ * гадания с новым именем спавн-события использован заведомо стабильный, много лет
+ * существующий EntityJoinLevelEvent (пакет net.minecraftforge.event.entity - ещё выше и
+ * стабильнее по иерархии, чем ".living").
  *
- * ПРИМЕЧАНИЕ ПО СОВМЕСТИМОСТИ: LivingSpawnEvent.CheckSpawn - давно существующий, стабильный
- * API Forge. Если в вашей конкретной сборке Forge 52.1.14 класс окажется недоступен/другим
- * (Forge время от времени переносит спавн-события между LivingSpawnEvent/MobSpawnEvent),
- * замените обработчик на MobSpawnEvent.FinalizeSpawn с той же проверкой radius/altar -
- * остальная логика (TempleUtil.findNearestAltar + NO_SPAWN_RADIUS) не меняется.
+ * EntityJoinLevelEvent срабатывает для ЛЮБОЙ причины появления сущности в мире, поэтому
+ * критично отличать "мир заново загрузил уже существующего моба из чанка" (это НЕ должно
+ * отменяться) от "мир только что заспавнил нового моба" (это и должно блокироваться у
+ * алтаря). Для этого используется event.loadedFromDisk() - false означает "сущность создана
+ * только что", true - "чанк подгрузил её из сохранения".
  */
 public class AltarSpawnGuard {
 
     @SubscribeEvent
-    public static void onCheckSpawn(LivingSpawnEvent.CheckSpawn event) {
-        if (event.getSpawnType() != MobSpawnType.NATURAL) return;
+    public static void onEntityJoin(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide()) return;
+        if (event.loadedFromDisk()) return; // не наш случай - это не новый спавн
 
-        BlockPos pos = event.getEntity().blockPosition();
+        Entity entity = event.getEntity();
+        if (!(entity instanceof Monster) && !(entity instanceof Animal)) return;
+
+        BlockPos pos = entity.blockPosition();
         BlockPos altar = TempleUtil.findNearestAltar(event.getLevel(), pos);
         if (altar == null) return;
 
-        double dist = TempleUtil.distanceTo(altar, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D);
+        double dist = TempleUtil.distanceTo(altar, entity.getX(), entity.getY(), entity.getZ());
         if (dist <= TempleUtil.NO_SPAWN_RADIUS) {
-            event.setResult(Event.Result.DENY);
+            event.setCanceled(true);
         }
     }
 }

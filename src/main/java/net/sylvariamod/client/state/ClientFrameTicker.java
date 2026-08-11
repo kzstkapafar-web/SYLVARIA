@@ -7,9 +7,9 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 /**
  * Продвигает ClientDeathZoneState.advanceFrame() ровно один раз за кадр, до того как любой
  * из fog/overlay/sky хуков успеет прочитать displayIntensity в этом кадре. Все остальные
- * клиентские рендер-классы (TempleZoneClientHandler, CurseOverlayRenderer,
- * BloodMoonSkyRenderer) только читают ClientDeathZoneState.getDisplayIntensity() - никто,
- * кроме этого класса, не вызывает advanceFrame().
+ * клиентские рендер-классы (TempleZoneClientHandler, BloodMoonSkyRenderer) только читают
+ * ClientDeathZoneState.getDisplayIntensity() - никто, кроме этого класса, не вызывает
+ * advanceFrame().
  */
 public class ClientFrameTicker {
 

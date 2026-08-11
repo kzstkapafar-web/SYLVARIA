@@ -1,8 +1,11 @@
 package net.sylvariamod.client.renderer;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.*;
-import com.mojang.math.Axis;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
@@ -15,23 +18,25 @@ import org.joml.Matrix4f;
 /**
  * Собственный рендер кровавой луны - раньше не существовал вообще (см. аудит: была только
  * неиспользуемая текстура assets/gui/blood_moon.png). Не трогает ванильную луну/фазы (нет
- * миксинов в проекте, а RenderLevelStageEvent не даёт отменить конкретно отрисовку
- * ванильных небесных тел) - вместо этого рисует свой объект ПОВЕРХ обычного неба, крупный и
- * заметно красный, что при активной кровавой луне визуально доминирует над бледной ванильной
- * луной, не ломая остальной рендер неба (звёзды, закат/рассвет и т.д. остаются как есть).
+ * миксинов в проекте) - вместо этого рисует свой объект ПОВЕРХ обычного неба, крупный и
+ * заметно красный, визуально доминирующий над бледной ванильной луной, не ломая остальной
+ * рендер неба (звёзды, закат/рассвет остаются как есть).
  *
- * Условие показа приходит с сервера через ClientDeathZoneState.isBloodMoonActive() - это тот
- * самый факт синхронизации сервер->клиент, которого раньше не было в цепочке вообще.
+ * Условие показа приходит с сервера через ClientDeathZoneState.isBloodMoonActive().
  *
- * ПРИМЕЧАНИЕ ПО СОВМЕСТИМОСТИ: низкоуровневый API вершинных буферов (BufferBuilder/
- * Tesselator/BufferUploader) - самая нестабильная часть рендер-пайплайна между патч-версиями
- * 1.21.x, она несколько раз менялась у Mojang. Код ниже написан под классический
- * `Tesselator.getInstance().getBuilder()` + `BufferUploader.drawWithShader(buffer.end())`.
- * Если ваша точная сборка 1.21.1/Forge 52.1.14 при компиляции покажет, что у BufferBuilder
- * нет метода begin(Mode, VertexFormat) или у Tesselator нет getBuilder() - замените этот блок
- * на актуальный для вашей версии способ получить BufferBuilder (например,
- * `Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX)`
- * без отдельного getBuilder()) - остальная логика (матрица, UV, текстура) не изменится.
+ * ИСПРАВЛЕНО по логу сборки (это была самая нестабильная часть, как и предупреждалось):
+ *
+ *  1) event.getPoseStack() в этой сборке возвращает НЕ PoseStack, а org.joml.Matrix4f -
+ *     компилятор явно указал на это ("incompatible types: Matrix4f cannot be converted to
+ *     PoseStack"). Значит вращение теперь строится прямыми операциями над Matrix4f (методы
+ *     JOML: rotateY/rotateX), а не через PoseStack.pushPose()/mulPose(Axis...).
+ *
+ *  2) У Tesselator нет getBuilder() (метод удалён) - буфер получается напрямую через
+ *     Tesselator.getInstance().begin(mode, format), который сразу возвращает BufferBuilder.
+ *
+ *  3) У VertexConsumer в этой версии нет vertex(matrix,x,y,z)/.uv(u,v)/.endVertex() - актуальные
+ *     имена в 1.21.x - addVertex(matrix,x,y,z) и setUv(u,v); отдельного endVertex() не
+ *     требуется, буфер сам завершает вершину при следующем addVertex()/end().
  */
 public class BloodMoonSkyRenderer {
 
@@ -49,13 +54,11 @@ public class BloodMoonSkyRenderer {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
 
-        PoseStack poseStack = event.getPoseStack();
-        poseStack.pushPose();
-
-        // Ставим луну так же, как ванильная - подвешена по оси неба и вращается через
-        // getTimeOfDay, только со своим цветом/размером/текстурой.
-        poseStack.mulPose(Axis.YP.rotationDegrees(-90.0F));
-        poseStack.mulPose(Axis.XP.rotationDegrees(mc.level.getTimeOfDay(event.getPartialTick()) * 360.0F));
+        // Копия матрицы - не трогаем общий стек рендера уровня, только своя локальная матрица
+        // для этого одного объекта.
+        Matrix4f matrix = new Matrix4f(event.getPoseStack());
+        matrix.rotateY((float) Math.toRadians(-90.0F));
+        matrix.rotateX((float) Math.toRadians(mc.level.getTimeOfDay(event.getPartialTick()) * 360.0F));
 
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
         RenderSystem.setShaderTexture(0, TEXTURE);
@@ -63,18 +66,14 @@ public class BloodMoonSkyRenderer {
         RenderSystem.defaultBlendFunc();
         RenderSystem.depthMask(false);
 
-        Matrix4f matrix = poseStack.last().pose();
-        BufferBuilder buffer = Tesselator.getInstance().getBuilder();
-        buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        buffer.vertex(matrix, -SIZE, DISTANCE, -SIZE).uv(0.0F, 0.0F).endVertex();
-        buffer.vertex(matrix, SIZE, DISTANCE, -SIZE).uv(1.0F, 0.0F).endVertex();
-        buffer.vertex(matrix, SIZE, DISTANCE, SIZE).uv(1.0F, 1.0F).endVertex();
-        buffer.vertex(matrix, -SIZE, DISTANCE, SIZE).uv(0.0F, 1.0F).endVertex();
-        BufferUploader.drawWithShader(buffer.end());
+        BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        buffer.addVertex(matrix, -SIZE, DISTANCE, -SIZE).setUv(0.0F, 0.0F);
+        buffer.addVertex(matrix, SIZE, DISTANCE, -SIZE).setUv(1.0F, 0.0F);
+        buffer.addVertex(matrix, SIZE, DISTANCE, SIZE).setUv(1.0F, 1.0F);
+        buffer.addVertex(matrix, -SIZE, DISTANCE, SIZE).setUv(0.0F, 1.0F);
+        BufferUploader.drawWithShader(buffer.buildOrThrow());
 
         RenderSystem.depthMask(true);
         RenderSystem.disableBlend();
-
-        poseStack.popPose();
     }
 }

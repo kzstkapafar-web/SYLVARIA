@@ -6,6 +6,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.sylvariamod.block.ModBlockEntities;
 import net.sylvariamod.block.ModBlocks;
+import net.sylvariamod.network.ModNetworking;
 import net.sylvariamod.particle.ModParticles;
 import net.sylvariamod.spawn.AltarSpawnGuard;
 import net.sylvariamod.temple.DeathZoneManager;
@@ -30,6 +31,11 @@ public class SylvariaMod {
         ModBlockEntities.BLOCK_ENTITIES.register(modEventBus);
         ModParticles.PARTICLE_TYPES.register(modEventBus);
         ModFeatures.FEATURES.register(modEventBus);
+
+        // ИСПРАВЛЕНО по логу сборки: новый Forge payload API (RegisterPayloadHandlersEvent и
+        // т.д.) в этой сборке Forge 52.1.14 не существует - используется классический
+        // SimpleChannel, регистрируемый явно здесь же, а не через отдельное событие шины.
+        ModNetworking.register();
 
         // ПЕРЕРАБОТАНО (аудит алтаря/смертельной зоны): TempleZoneServerHandler заменён на
         // DeathZoneManager - единственный источник истины по зоне храма, проклятию и условию

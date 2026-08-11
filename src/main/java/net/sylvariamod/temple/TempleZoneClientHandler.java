@@ -11,30 +11,36 @@ import net.sylvariamod.client.state.ClientDeathZoneState;
  *
  * Что изменилось и почему (см. полный аудит в задаче):
  *
- *  1) Больше не ищет алтарь сам (не знает про TempleUtil/ClientLevel#getBlockState вообще) -
- *     источник истины теперь ClientDeathZoneState, обновляемый пакетами от DeathZoneManager.
- *     Раньше дублирование логики поиска на клиенте и сервере было архитектурной проблемой
- *     ("клиент не должен решать сам") - теперь клиент только рисует.
+ *  1) Больше не ищет алтарь сам - источник истины теперь ClientDeathZoneState, обновляемый
+ *     пакетами от DeathZoneManager. Клиент только рисует, ничего не решает сам.
  *
- *  2) Сглаживание убрано из ClientTickEvent (обновлялось 4 раза/сек, что при рендере
- *     60+ кадров/сек давало видимые "ступеньки" = мигание) и перенесено в сам fog-хук через
- *     ClientDeathZoneState.tickDisplayIntensity(), которое использует реальное время кадра
- *     (Minecraft#getDeltaFrameTime) - плавно на любом FPS, без скачков при повороте камеры.
+ *  2) Сглаживание вынесено в отдельный ClientFrameTicker (ровно раз за кадр, через
+ *     TickEvent.RenderTickEvent, а не через getDeltaFrameTime() - этого метода в данной
+ *     сборке Minecraft/Forge нет, компилятор подтвердил: "cannot find symbol"). Оба fog-хука
+ *     здесь только читают уже готовое число.
  *
- *  3) Дистанции тумана уменьшены на порядок: было 30/12 (дальний план), стало 16/3.5 -
- *     теперь это буквально плотная дымка вокруг игрока, а не дальний дым на горизонте.
+ *  3) Дистанции тумана уменьшены на порядок: было 30/12, стало 16/3.5 - плотная дымка вокруг
+ *     игрока, а не дальний дым на горизонте.
  *
  *  4) Сервер больше НЕ накладывает MobEffects.DARKNESS (см. CurseManager) - у Darkness своя
- *     независимая пульсация экрана, которая конфликтовала с этим туманом и была настоящей
- *     причиной "мигания", а не сам туман. Теперь единственный источник затемнения экрана -
- *     этот класс плюс CurseOverlayRenderer, оба читают одно и то же плавное число.
+ *     независимая пульсация экрана, конфликтовавшая с этим туманом (настоящая причина
+ *     мигания из аудита).
+ *
+ *  5) ИСПРАВЛЕНО по логу сборки: изначально визуал проклятия рисовался отдельным классом
+ *     CurseOverlayRenderer через RenderGuiEvent.Post - компилятор подтвердил, что в этой
+ *     сборке Forge 52.1.14 класса RenderGuiEvent не существует вообще (согласуется с уже
+ *     имевшимся в проекте комментарием про удаление RegisterGuiOverlaysEvent и всего
+ *     GUI-overlay API без замены без миксинов). Поэтому визуал проклятия теперь НЕ отдельный
+ *     полноэкранный оверлей, а усиление того же тумана: onFogColor подмешивает более тёмный и
+ *     более насыщенный красный тон, когда curseLevel растёт, поверх обычного зонального
+ *     затемнения от intensity. Этот путь (ViewportEvent) уже подтверждённо работает в данной
+ *     сборке - используется без изменений с самого начала проекта.
  */
 public class TempleZoneClientHandler {
 
     // Максимальная дальность тумана - вне алтаря (intensity -> 0), но всё ещё в зоне.
     private static final float OUTER_FOG_DISTANCE = 16.0F;
-    // Дальность тумана в упор к алтарю (intensity -> 1) - это и есть "плотный туман вокруг
-    // игрока", запрошенный в задаче, а не декоративная дымка на горизонте.
+    // Дальность тумана в упор к алтарю (intensity -> 1) - плотный туман вокруг игрока.
     private static final float INNER_FOG_DISTANCE = 3.5F;
 
     private static final float OUTER_FOG_START = 4.0F;
@@ -44,33 +50,45 @@ public class TempleZoneClientHandler {
     private static final float FOG_GREEN = 0.018F;
     private static final float FOG_BLUE = 0.055F;
 
+    // Проклятие максимального уровня делает туман заметно темнее и краснее - замена
+    // убранной отдельной виньетки (см. пункт 5 выше).
+    private static final float CURSE_FOG_RED = 0.05F;
+    private static final float CURSE_FOG_GREEN = 0.0F;
+    private static final float CURSE_FOG_BLUE = 0.0F;
+
     @SubscribeEvent
     public static void onFogColor(ViewportEvent.ComputeFogColor event) {
         float intensity = ClientDeathZoneState.getDisplayIntensity();
-        if (intensity <= 0.001F) return;
+        int curseLevel = ClientDeathZoneState.getCurseLevel();
+        if (intensity <= 0.001F && curseLevel <= 0) return;
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.gameRenderer.getMainCamera().getFluidInCamera() != FogType.NONE) return;
 
         float colorStrength = Math.min(0.30F + intensity * 0.35F, 0.65F);
+        float targetR = lerp(FOG_RED, CURSE_FOG_RED, curseLevel / 3.0F);
+        float targetG = lerp(FOG_GREEN, CURSE_FOG_GREEN, curseLevel / 3.0F);
+        float targetB = lerp(FOG_BLUE, CURSE_FOG_BLUE, curseLevel / 3.0F);
 
-        event.setRed(lerp(event.getRed(), FOG_RED, colorStrength));
-        event.setGreen(lerp(event.getGreen(), FOG_GREEN, colorStrength));
-        event.setBlue(lerp(event.getBlue(), FOG_BLUE, colorStrength));
+        event.setRed(lerp(event.getRed(), targetR, colorStrength));
+        event.setGreen(lerp(event.getGreen(), targetG, colorStrength));
+        event.setBlue(lerp(event.getBlue(), targetB, colorStrength));
     }
 
     @SubscribeEvent
     public static void onFogDensity(ViewportEvent.RenderFog event) {
-        // Оба хука (цвет и плотность) читают одно и то же уже посчитанное на этот кадр
-        // значение - см. ClientFrameTicker про то, почему продвижение сглаживания вынесено
-        // в отдельное место, а не дублируется в каждом хуке.
         float intensity = ClientDeathZoneState.getDisplayIntensity();
         if (intensity <= 0.001F) return;
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.gameRenderer.getMainCamera().getFluidInCamera() != FogType.NONE) return;
 
-        float farDistance = lerp(OUTER_FOG_DISTANCE, INNER_FOG_DISTANCE, intensity);
+        // Проклятие дополнительно чуть сужает дальность видимости сверх зональной интенсивности -
+        // усталость/дурнота от долгого пребывания в зоне, не только близость к алтарю.
+        int curseLevel = ClientDeathZoneState.getCurseLevel();
+        float curseSqueeze = 1.0F - curseLevel * 0.08F;
+
+        float farDistance = lerp(OUTER_FOG_DISTANCE, INNER_FOG_DISTANCE, intensity) * curseSqueeze;
         float nearDistance = lerp(OUTER_FOG_START, INNER_FOG_START, intensity);
 
         nearDistance = Math.max(nearDistance, 0.4F);

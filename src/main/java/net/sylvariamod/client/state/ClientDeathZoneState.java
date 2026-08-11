@@ -1,6 +1,5 @@
 package net.sylvariamod.client.state;
 
-import net.minecraft.client.Minecraft;
 import net.sylvariamod.network.DeathZoneSyncPacket;
 
 /**
@@ -12,9 +11,14 @@ import net.sylvariamod.network.DeathZoneSyncPacket;
  * ClientTickEvent (раз в 5 тиков = 4 раза/сек) и сразу использовалась в fog-событиях,
  * которые вызываются на кадр (может быть 60-240 раз/сек). Между двумя обновлениями значение
  * не менялось вообще, а потом резко скакало - на высоком FPS это заметно как дрожание.
- * Здесь сглаживание идёт в САМОМ рендер-хуке (см. TempleZoneClientHandler) с шагом,
- * зависящим от Minecraft.getInstance().getDeltaFrameTime() - то есть от реального времени
- * кадра, а не от тика, поэтому результат одинаково плавный на любом FPS.
+ *
+ * ИСПРАВЛЕНО по логу сборки: изначально сглаживание масштабировалось на реальное время кадра
+ * через Minecraft.getInstance().getDeltaFrameTime() - компилятор подтвердил, что такого
+ * метода в этой сборке нет ("cannot find symbol"). Заменено на фиксированный шаг за кадр:
+ * ClientFrameTicker вызывает advanceFrame() ровно раз на TickEvent.RenderTickEvent, а это
+ * событие само по себе уже "раз в отрисованный кадр" - для сглаживания этого достаточно, без
+ * привязки к секундам. Единственная разница со старым планом - скорость перехода чуть
+ * зависит от FPS (быстрее на высоком FPS), что для визуального эффекта тумана некритично.
  */
 public final class ClientDeathZoneState {
 
@@ -25,6 +29,11 @@ public final class ClientDeathZoneState {
 
     // Значение, которое реально используется при рендере - плавно едет к targetIntensity.
     private static float displayIntensity = 0.0F;
+
+    // Доля пути к цели, проходимая за один кадр. 0.12 даёт плавный переход примерно за
+    // 15-25 кадров - достаточно быстро, чтобы не выглядеть "заторможенным", и достаточно
+    // медленно, чтобы не было видно скачков.
+    private static final float STEP_PER_FRAME = 0.12F;
 
     private ClientDeathZoneState() {
     }
@@ -38,17 +47,14 @@ public final class ClientDeathZoneState {
 
     /**
      * Продвигает сглаживание РОВНО один раз за кадр - вызывается только из
-     * ClientFrameTicker (TickEvent.RenderTickEvent), а не из каждого fog/overlay хука по
-     * отдельности. Если бы каждый читающий хук сам продвигал сглаживание, за один кадр оно
-     * шагало бы несколько раз (fog color + fog density + виньетка = 3 разных места) и
-     * скорость перехода зависела бы от того, сколько хуков в этом кадре сработало -
-     * ровно тот же класс проблем, что и мигание в старой реализации, просто на новом месте.
+     * ClientFrameTicker (TickEvent.RenderTickEvent), а не из каждого fog-хука по отдельности.
+     * Если бы каждый читающий хук сам продвигал сглаживание, за один кадр оно шагало бы
+     * несколько раз (fog color + fog density = 2 разных места) и скорость перехода зависела
+     * бы от того, сколько хуков в этом кадре сработало - ровно тот же класс проблем, что и
+     * мигание в старой реализации, просто на новом месте.
      */
     public static void advanceFrame() {
-        float delta = Minecraft.getInstance().getDeltaFrameTime();
-        // Коэффициент подобран так, чтобы переход занимал ~0.5-0.7 сек вне зависимости от FPS.
-        float speed = 1.0F - (float) Math.pow(0.02D, delta);
-        displayIntensity += (targetIntensity - displayIntensity) * speed;
+        displayIntensity += (targetIntensity - displayIntensity) * STEP_PER_FRAME;
         if (Math.abs(displayIntensity - targetIntensity) < 0.001F) {
             displayIntensity = targetIntensity;
         }

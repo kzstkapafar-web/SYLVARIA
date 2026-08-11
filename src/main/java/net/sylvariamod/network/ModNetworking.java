@@ -1,31 +1,44 @@
 package net.sylvariamod.network;
 
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.network.event.RegisterPayloadHandlersEvent;
-import net.minecraftforge.network.handling.IPayloadHandler;
-import net.minecraftforge.network.registration.PayloadRegistrar;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.network.simple.SimpleChannel;
 import net.sylvariamod.SylvariaMod;
-import net.sylvariamod.client.state.ClientDeathZoneState;
 
 /**
- * Регистрация кастомных пакетов (Forge 1.21.1 payload API, пришедший на смену старому
- * SimpleChannel). Один пакет play-to-client - состояние смертельной зоны/проклятия/кровавой
- * луны для конкретного игрока. На сервер от клиента ничего не шлётся - клиенту нечего
- * сообщать серверу, вся логика авторитетна на сервере.
+ * ИСПРАВЛЕНО по логу сборки: заменено на классический SimpleChannel (см. комментарий в
+ * DeathZoneSyncPacket - в этой сборке Forge нет пакетов нового payload API вообще). Вызывать
+ * register() нужно явно из конструктора мода (см. SylvariaMod) - как и с остальными шинами в
+ * этом проекте, полагаться на автосканирование не стоит.
  */
-@Mod.EventBusSubscriber(modid = SylvariaMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
-public class ModNetworking {
+public final class ModNetworking {
 
-    @SubscribeEvent
-    public static void register(RegisterPayloadHandlersEvent event) {
-        final PayloadRegistrar registrar = event.registrar(SylvariaMod.MODID).versioned("1");
+    private static final String PROTOCOL_VERSION = "1";
 
-        registrar.playToClient(
-                DeathZoneSyncPacket.TYPE,
-                DeathZoneSyncPacket.STREAM_CODEC,
-                (IPayloadHandler<DeathZoneSyncPacket>) (payload, context) ->
-                        context.enqueueWork(() -> ClientDeathZoneState.apply(payload))
-        );
+    public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
+            ResourceLocation.fromNamespaceAndPath(SylvariaMod.MODID, "main"),
+            () -> PROTOCOL_VERSION,
+            PROTOCOL_VERSION::equals,
+            PROTOCOL_VERSION::equals
+    );
+
+    private static int nextId = 0;
+
+    private ModNetworking() {
+    }
+
+    public static void register() {
+        CHANNEL.messageBuilder(DeathZoneSyncPacket.class, nextId++)
+                .encoder(DeathZoneSyncPacket::encode)
+                .decoder(DeathZoneSyncPacket::decode)
+                .consumerMainThread(DeathZoneSyncPacket::handle)
+                .add();
+    }
+
+    /** Единственная точка отправки состояния зоны - используется из DeathZoneManager. */
+    public static void sendToPlayer(ServerPlayer player, DeathZoneSyncPacket packet) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
     }
 }

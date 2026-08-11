@@ -9,12 +9,12 @@ import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.server.ServerLifecycleHooks;
 import net.sylvariamod.bloodmoon.BloodMoonManager;
 import net.sylvariamod.curse.CurseLevel;
 import net.sylvariamod.curse.CurseManager;
 import net.sylvariamod.network.DeathZoneSyncPacket;
+import net.sylvariamod.network.ModNetworking;
 
 import java.util.List;
 
@@ -88,7 +88,7 @@ public class DeathZoneManager {
                     DeathZoneSyncPacket updated = new DeathZoneSyncPacket(
                             last.inZone(), last.intensity(), last.curseLevel(), bloodMoonActive);
                     LAST_SENT.put(player.getUUID(), updated);
-                    PacketDistributor.sendToPlayer(player, updated);
+                    ModNetworking.sendToPlayer(player, updated);
                 }
             }
         }
@@ -115,7 +115,7 @@ public class DeathZoneManager {
 
         if (changed) {
             LAST_SENT.put(player.getUUID(), packet);
-            PacketDistributor.sendToPlayer(player, packet);
+            ModNetworking.sendToPlayer(player, packet);
         }
     }
 

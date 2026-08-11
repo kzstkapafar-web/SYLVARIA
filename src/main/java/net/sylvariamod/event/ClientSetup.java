@@ -10,7 +10,6 @@ import net.minecraftforge.client.event.RegisterColorHandlersEvent;
 import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
 import net.sylvariamod.client.particle.SylvariaHazeParticle;
 import net.sylvariamod.client.renderer.BloodMoonSkyRenderer;
-import net.sylvariamod.client.renderer.CurseOverlayRenderer;
 import net.sylvariamod.client.state.ClientFrameTicker;
 import net.sylvariamod.particle.ModParticles;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -84,11 +83,14 @@ public class ClientSetup {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(
                 net.sylvariamod.temple.TempleZoneClientHandler.class);
 
-        // Переработка алтаря/смертельной зоны: продвижение сглаживания (ровно раз за кадр),
-        // виньетка проклятия (замена ванильного Darkness) и рендер кровавой луны - все три
-        // читают состояние из ClientDeathZoneState, наполняемого сетевыми пакетами сервера.
+        // Переработка алтаря/смертельной зоны: продвижение сглаживания (ровно раз за кадр) и
+        // рендер кровавой луны - оба читают состояние из ClientDeathZoneState, наполняемого
+        // сетевыми пакетами сервера. Отдельного класса под виньетку проклятия больше нет -
+        // визуал проклятия теперь встроен в TempleZoneClientHandler (усиление тумана), т.к.
+        // в этой сборке Forge 52.1.14 нет API для рисования поверх HUD без миксинов
+        // (компилятор подтвердил отсутствие RenderGuiEvent, см. комментарий в
+        // TempleZoneClientHandler).
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(ClientFrameTicker.class);
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(CurseOverlayRenderer.class);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(BloodMoonSkyRenderer.class);
 
         event.enqueueWork(() -> {

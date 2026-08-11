@@ -1,39 +1,72 @@
 package net.sylvariamod.network;
 
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
-import net.sylvariamod.SylvariaMod;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraftforge.network.NetworkEvent;
+import net.sylvariamod.client.state.ClientDeathZoneState;
+
+import java.util.function.Supplier;
 
 /**
- * Единственный источник правды о смертельной зоне - считается на сервере
- * ({@code DeathZoneManager}) и рассылается только тому игроку, которого касается, только
- * когда состояние реально изменилось (см. DeathZoneManager.tick). Клиент НИЧЕГО не
- * пересчитывает сам (раньше TempleZoneClientHandler заново сканировал блоки вокруг игрока -
- * это и дублировало серверную логику, и было источником рывков при рендере).
- *
- * intensity - "сырое" сближение с алтарём 0..1 (сервер считает его РАЗ в интервал, а не
- * каждый кадр); плавное сглаживание для рендера делает уже клиент в ClientDeathZoneState,
- * используя дельту кадра, а не дельту тика - отсюда стабильность на любом FPS.
+ * ИСПРАВЛЕНО по логу сборки: изначально пакет был написан под новый Forge payload API
+ * (CustomPacketPayload/StreamCodec/RegisterPayloadHandlersEvent) - компилятор явно сказал, что
+ * пакетов net.minecraftforge.network.event/handling/registration в этой сборке Forge 52.1.14
+ * НЕ СУЩЕСТВУЕТ. Значит эта сборка использует классический SimpleChannel API
+ * (net.minecraftforge.network.simple.SimpleChannel + NetworkRegistry), который и применён
+ * здесь: обычный класс с encode()/decode()/handle() вместо record+CustomPacketPayload.
  */
-public record DeathZoneSyncPacket(boolean inZone, float intensity, int curseLevel, boolean bloodMoonActive)
-        implements CustomPacketPayload {
+public class DeathZoneSyncPacket {
 
-    public static final Type<DeathZoneSyncPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(SylvariaMod.MODID, "death_zone_sync"));
+    private final boolean inZone;
+    private final float intensity;
+    private final int curseLevel;
+    private final boolean bloodMoonActive;
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, DeathZoneSyncPacket> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.BOOL, DeathZoneSyncPacket::inZone,
-            ByteBufCodecs.FLOAT, DeathZoneSyncPacket::intensity,
-            ByteBufCodecs.VAR_INT, DeathZoneSyncPacket::curseLevel,
-            ByteBufCodecs.BOOL, DeathZoneSyncPacket::bloodMoonActive,
-            DeathZoneSyncPacket::new
-    );
+    public DeathZoneSyncPacket(boolean inZone, float intensity, int curseLevel, boolean bloodMoonActive) {
+        this.inZone = inZone;
+        this.intensity = intensity;
+        this.curseLevel = curseLevel;
+        this.bloodMoonActive = bloodMoonActive;
+    }
 
-    @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+    public boolean inZone() {
+        return inZone;
+    }
+
+    public float intensity() {
+        return intensity;
+    }
+
+    public int curseLevel() {
+        return curseLevel;
+    }
+
+    public boolean bloodMoonActive() {
+        return bloodMoonActive;
+    }
+
+    public static void encode(DeathZoneSyncPacket packet, FriendlyByteBuf buf) {
+        buf.writeBoolean(packet.inZone);
+        buf.writeFloat(packet.intensity);
+        buf.writeVarInt(packet.curseLevel);
+        buf.writeBoolean(packet.bloodMoonActive);
+    }
+
+    public static DeathZoneSyncPacket decode(FriendlyByteBuf buf) {
+        boolean inZone = buf.readBoolean();
+        float intensity = buf.readFloat();
+        int curseLevel = buf.readVarInt();
+        boolean bloodMoonActive = buf.readBoolean();
+        return new DeathZoneSyncPacket(inZone, intensity, curseLevel, bloodMoonActive);
+    }
+
+    /**
+     * Выполняется на клиенте в основном потоке (enqueueWork). Отправитель на сервере -
+     * ServerPlayer, но этот метод сам по себе универсален и ничего не знает про отправителя -
+     * NetworkEvent.Context здесь только за тем, чтобы вызвать setPacketHandled(true).
+     */
+    public static void handle(DeathZoneSyncPacket packet, Supplier<NetworkEvent.Context> ctxSupplier) {
+        NetworkEvent.Context ctx = ctxSupplier.get();
+        ctx.enqueueWork(() -> ClientDeathZoneState.apply(packet));
+        ctx.setPacketHandled(true);
     }
 }
