@@ -80,12 +80,22 @@ public final class SylvariaTeleporter {
         if (isFree(registry, nominal, width, height)) {
             return nominal;
         }
+        // ВАЖНО: level.getHeight(...) на позиции в ещё не сгенерированном чанке форсирует
+        // синхронную генерацию этого чанка. Спиральный поиск в худшем случае перебирает до
+        // (256/12)*16 ≈ 336 кандидатов - если бы каждый из них требовал getHeight, это могло
+        // бы означать до 336 синхронных генераций чанков за один проход портала. Проверяем
+        // isFree() (дешёвая, не трогает мир) ДО вычисления поверхности - большинство
+        // кандидатов отсеивается ещё на этом шаге, не долетая до getHeight вообще.
         for (int radius = RING_STEP; radius <= MAX_SEARCH_RADIUS; radius += RING_STEP) {
             for (int i = 0; i < POINTS_PER_RING; i++) {
                 double angle = (Math.PI * 2 * i) / POINTS_PER_RING;
                 int dx = (int) Math.round(Math.cos(angle) * radius);
                 int dz = (int) Math.round(Math.sin(angle) * radius);
-                BlockPos candidate = surfacePos(level, nominal.offset(dx, 0, dz));
+                BlockPos flatCandidate = nominal.offset(dx, 0, dz);
+                if (!isFree(registry, flatCandidate, width, height)) {
+                    continue; // не считаем высоту зря - позиция всё равно занята
+                }
+                BlockPos candidate = surfacePos(level, flatCandidate);
                 if (isFree(registry, candidate, width, height)) {
                     return candidate;
                 }
