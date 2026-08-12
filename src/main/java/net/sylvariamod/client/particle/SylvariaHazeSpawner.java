@@ -25,6 +25,15 @@ import net.sylvariamod.particle.ModParticles;
  * вообще никакого эффекта - похоже, TickEvent.ClientTickEvent в этой сборке Forge просто не
  * долетал до слушателя). Вместо него - RenderLevelStageEvent: он жёстко привязан к отрисовке
  * кадра, а раз игра вообще что-то рисует на экране, это событие гарантированно происходит.
+ * ИСПРАВЛЕНО: раньше здесь было отладочное логирование "на всякий случай" (печать полной
+ * сводки раз в 200 кадров - счётчики спавнов/отклонений) - оставленное со времён отладки
+ * самого первого варианта спавнера. Проблема: событие AFTER_PARTICLES срабатывает КАЖДЫЙ
+ * рендер-кадр, и при высоком FPS это выливалось в несколько INFO-строк в лог КАЖДУЮ секунду
+ * непрерывно, пока игрок в измерении Sylvaria - реальный лог показывал больше 1000 таких
+ * строк за пару минут игры. Это не баг геймплея, но заметная лишняя нагрузка на рендер-поток
+ * (форматирование строки + запись в лог на каждый 200-й кадр) и раздувание latest.log,
+ * который потом сложно читать при поиске реальных проблем. Отладочная печать убрана целиком -
+ * сама логика спавна частиц (проверка чанка/воздуха/жидкости) не менялась.
  */
 public class SylvariaHazeSpawner {
 
@@ -39,14 +48,6 @@ public class SylvariaHazeSpawner {
     private static final double MIN_HEIGHT_ABOVE_GROUND = 0.3D;
     private static final double MAX_HEIGHT_ABOVE_GROUND = 7.0D;
 
-    private static boolean loggedOnce = false;
-    private static int frameCounter = 0;
-    private static int rejectedDimension = 0;
-    private static int rejectedChunkUnloaded = 0;
-    private static int rejectedNotAir = 0;
-    private static int rejectedFluid = 0;
-    private static int spawnedCount = 0;
-
     @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
@@ -56,30 +57,8 @@ public class SylvariaHazeSpawner {
         ClientLevel level = mc.level;
         if (player == null || level == null) return;
 
-        if (!loggedOnce) {
-            // Разовая метка в лог - открой logs/latest.log и поищи эту строку, чтобы
-            // убедиться, что спавнер реально запускается на твоей стороне.
-            SylvariaMod.LOGGER.info("[Sylvaria] SylvariaHazeSpawner активен, рендер-хук сработал.");
-            loggedOnce = true;
-        }
-
-        // Раз в ~200 кадров (~каждые 3 сек) печатаем ПОЛНУЮ сводку: в каком мы измерении,
-        // прошла ли проверка, и на каком именно фильтре отсеиваются попытки спавна. Этого
-        // достаточно, чтобы одним логом точно понять, где затык, вместо гадания по коду.
-        frameCounter++;
-        boolean printSummary = frameCounter % 200 == 0;
-
         BlockPos playerPos = player.blockPosition();
-        boolean inSylvaria = isSylvariaDimension(level);
-        if (!inSylvaria) {
-            rejectedDimension++;
-            if (printSummary) {
-                SylvariaMod.LOGGER.info("[Sylvaria] СВОДКА: измерение={} (namespace={}) - НЕ sylvaria, спавн пропускается. Отклонено по измерению за интервал: {}",
-                        level.dimension().location(), level.dimension().location().getNamespace(), rejectedDimension);
-                rejectedDimension = 0;
-            }
-            return;
-        }
+        if (!isSylvariaDimension(level)) return;
 
         var random = level.random;
         for (int i = 0; i < ATTEMPTS_PER_FRAME; i++) {
@@ -90,13 +69,9 @@ public class SylvariaHazeSpawner {
             int x = playerPos.getX() + dx;
             int z = playerPos.getZ() + dz;
 
-            // КЛЮЧЕВОЙ ФИКС: если чанк ещё не загружен/не догенерирован (а на свежей
-            // территории Sylvaria так почти всегда и есть в радиусе 28 блоков), getHeight
-            // отдаёт мусорное значение высоты, никак не связанное с реальным рельефом - именно
-            // поэтому "отклонено по высоте" забирало 100% попыток. Пропускаем такие чанки
-            // вместо того, чтобы вообще запрашивать по ним высоту.
+            // Пропускаем незагруженные чанки вместо того, чтобы запрашивать по ним высоту -
+            // getHeight на негенерированном чанке отдаёт мусорное значение.
             if (!level.hasChunk(x >> 4, z >> 4)) {
-                rejectedChunkUnloaded++;
                 continue;
             }
 
@@ -117,25 +92,13 @@ public class SylvariaHazeSpawner {
             // Не спавним прямо внутри блока (ствол/листва/земля) или в воде - иначе частицу
             // не видно вовсе или она "выныривает" из твёрдого объекта.
             if (!targetState.isAir()) {
-                rejectedNotAir++;
                 continue;
             }
             if (!targetFluid.isEmpty()) {
-                rejectedFluid++;
                 continue;
             }
 
             level.addParticle(ModParticles.SYLVARIA_HAZE.get(), px, py, pz, 0.0D, 0.0D, 0.0D);
-            spawnedCount++;
-        }
-
-        if (printSummary) {
-            SylvariaMod.LOGGER.info("[Sylvaria] СВОДКА: измерение OK ({}). За интервал заспавнено={}, отклонено (чанк не загружен)={}, отклонено (не воздух)={}, отклонено (жидкость)={}. Игрок y={}",
-                    level.dimension().location(), spawnedCount, rejectedChunkUnloaded, rejectedNotAir, rejectedFluid, playerPos.getY());
-            spawnedCount = 0;
-            rejectedChunkUnloaded = 0;
-            rejectedNotAir = 0;
-            rejectedFluid = 0;
         }
     }
 
