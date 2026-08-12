@@ -44,7 +44,18 @@ public final class SylvariaTeleporter {
 
         BlockPos existing = findNearby(registry, nominal, REUSE_RADIUS);
         if (existing != null) {
-            return new Destination(standPosFor(existing, axis, width, height), existing);
+            // ИСПРАВЛЕНО (найдено по описанию "бесконечно падаю в пустоту после портала"):
+            // раньше здесь СЛЕПО доверяли записи в реестре и телепортировали к ней, даже
+            // если реальной структуры там уже нет. Такое могло случиться из-за более ранних
+            // зависаний при сохранении (см. историю фиксов) - анкор мог успеть
+            // зарегистрироваться, а реальные блоки на диск не записаться до конца. Теперь
+            // перед переиспользованием проверяем, что портальный блок физически на месте -
+            // если нет, считаем запись протухшей: убираем её и строим портал заново, как
+            // будто его тут никогда не было.
+            if (isStructureIntact(destLevel, existing, axis, width, height)) {
+                return new Destination(standPosFor(existing, axis, width, height), existing);
+            }
+            registry.removeAnchor(existing);
         }
 
         BlockPos free = spiralSearch(destLevel, registry, nominal, width, height);
@@ -52,6 +63,18 @@ public final class SylvariaTeleporter {
         registry.addAnchor(free);
 
         return new Destination(standPosFor(free, axis, width, height), free);
+    }
+
+    /** Проверяет, что портальные блоки реально стоят на записанной в реестре позиции. */
+    private static boolean isStructureIntact(ServerLevel level, BlockPos anchor, Direction.Axis axis, int width, int height) {
+        Direction side = axis == Direction.Axis.X ? Direction.EAST : Direction.SOUTH;
+        // Хватает пары выборочных точек внутри проёма - если портал жив, они обе будут
+        // блоком портала; если хотя бы одна не портал (воздух/что угодно другое), считаем
+        // структуру разрушенной/отсутствующей.
+        BlockPos corner1 = anchor;
+        BlockPos corner2 = anchor.relative(side, Math.max(width - 1, 0)).above(Math.max(height - 1, 0));
+        return level.getBlockState(corner1).is(ModBlocks.SYLVARIA_PORTAL.get())
+                && level.getBlockState(corner2).is(ModBlocks.SYLVARIA_PORTAL.get());
     }
 
     private static BlockPos surfacePos(ServerLevel level, BlockPos source) {

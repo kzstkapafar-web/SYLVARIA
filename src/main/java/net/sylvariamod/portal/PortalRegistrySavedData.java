@@ -41,6 +41,19 @@ public class PortalRegistrySavedData extends SavedData {
         setDirty();
     }
 
+    /**
+     * ДОБАВЛЕНО: раньше не было способа убрать "протухший" анкор из реестра. Нужен для
+     * фикса бесконечного падения в пустоту при повторном использовании портала - если
+     * реальной структуры на записанной позиции больше нет (например, из-за более ранних
+     * зависаний при сохранении в предыдущих сборках, где мир мог не дописаться до конца),
+     * SylvariaTeleporter теперь удаляет такую запись и строит портал заново вместо того,
+     * чтобы слепо телепортировать игрока в пустое место.
+     */
+    public void removeAnchor(BlockPos pos) {
+        anchors.remove(pos);
+        setDirty();
+    }
+
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         long[] packed = new long[anchors.size()];
