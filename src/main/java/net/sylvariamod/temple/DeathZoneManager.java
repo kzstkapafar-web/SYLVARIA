@@ -52,6 +52,11 @@ public class DeathZoneManager {
         if (server == null) return;
 
         for (ServerLevel level : server.getAllLevels()) {
+            // Оптимизация заодно с фиксом зависания в AltarSpawnGuard: алтари Sylvaria
+            // существуют только в её собственном измерении, поэтому во всех остальных
+            // (в первую очередь оверворлд) незачем гонять поиск алтаря для каждого игрока.
+            if (level.dimension() != net.sylvariamod.dimension.ModDimensions.SYLVARIA_LEVEL) continue;
+
             boolean severeCurseInLevel = false;
 
             for (ServerPlayer player : level.players()) {
@@ -97,6 +102,7 @@ public class DeathZoneManager {
         // как отдельная лёгкая проверка, не завязанная на per-player рассылку выше.
         if (tickCounter % 20 == 0) {
             for (ServerLevel level : server.getAllLevels()) {
+                if (level.dimension() != net.sylvariamod.dimension.ModDimensions.SYLVARIA_LEVEL) continue;
                 killAnimalsNearAltars(level);
             }
         }
@@ -126,6 +132,24 @@ public class DeathZoneManager {
         if (event.getEntity() instanceof ServerPlayer player) {
             LAST_SENT.remove(player.getUUID());
             CurseManager.remove(player.getUUID());
+        }
+    }
+
+    /**
+     * Побочный эффект оптимизации выше (пропуск не-Sylvaria измерений в onServerTick): если
+     * игрок телепортируется из Sylvaria обратно, например, в оверворлд с активным
+     * проклятием/туманом/кровавой луной, обычный тик больше не будет его сканировать - и
+     * клиент так и останется с "залипшим" визуалом, потому что новых пакетов ему просто
+     * неоткуда взяться. Явно сбрасываем состояние в момент смены измерения на любое, кроме
+     * Sylvaria - дешёвая проверка раз на телепорт, а не каждый тик.
+     */
+    @SubscribeEvent
+    public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getTo() != net.sylvariamod.dimension.ModDimensions.SYLVARIA_LEVEL
+                && event.getEntity() instanceof ServerPlayer player) {
+            LAST_SENT.remove(player.getUUID());
+            CurseManager.remove(player.getUUID());
+            ModNetworking.sendToPlayer(player, new DeathZoneSyncPacket(false, 0.0F, 0, false));
         }
     }
 
