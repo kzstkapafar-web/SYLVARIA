@@ -41,8 +41,6 @@ public final class SylvariaTeleporter {
     public static Destination resolve(ServerLevel destLevel, BlockPos sourcePos, Direction.Axis axis, int width, int height) {
         PortalRegistrySavedData registry = PortalRegistrySavedData.get(destLevel);
         BlockPos nominal = surfacePos(destLevel, sourcePos);
-        net.sylvariamod.SylvariaMod.LOGGER.info("[Sylvaria][portal-debug] resolve() start: sourcePos={} nominal={} chunkLoaded(nominal)={}",
-                sourcePos, nominal, destLevel.hasChunk(nominal.getX() >> 4, nominal.getZ() >> 4));
 
         BlockPos existing = findNearby(registry, nominal, REUSE_RADIUS);
         if (existing != null) {
@@ -54,35 +52,21 @@ public final class SylvariaTeleporter {
             // перед переиспользованием проверяем, что портальный блок физически на месте -
             // если нет, считаем запись протухшей: убираем её и строим портал заново, как
             // будто его тут никогда не было.
-            boolean intact = isStructureIntact(destLevel, existing, axis, width, height);
-            net.sylvariamod.SylvariaMod.LOGGER.info("[Sylvaria][portal-debug] found existing anchor={} intact={}", existing, intact);
-            if (intact) {
+            if (isStructureIntact(destLevel, existing, axis, width, height)) {
                 BlockPos standPos = standPosFor(existing, axis, width, height);
                 ensureSolidFooting(destLevel, standPos);
-                logFooting(destLevel, standPos, "existing");
                 return new Destination(standPos, existing);
             }
             registry.removeAnchor(existing);
         }
 
         BlockPos free = spiralSearch(destLevel, registry, nominal, width, height);
-        net.sylvariamod.SylvariaMod.LOGGER.info("[Sylvaria][portal-debug] building fresh portal at free={} chunkLoaded(free)={}",
-                free, destLevel.hasChunk(free.getX() >> 4, free.getZ() >> 4));
         build(destLevel, free, axis, width, height);
         registry.addAnchor(free);
 
         BlockPos standPos = standPosFor(free, axis, width, height);
         ensureSolidFooting(destLevel, standPos);
-        logFooting(destLevel, standPos, "fresh");
         return new Destination(standPos, free);
-    }
-
-    /** Разовая диагностика - показывает ровно то, что реально оказалось в мире после постройки. */
-    private static void logFooting(ServerLevel level, BlockPos standPos, String branch) {
-        net.sylvariamod.SylvariaMod.LOGGER.info(
-                "[Sylvaria][portal-debug] branch={} standPos={} blockAtStand={} blockBelow={} chunkLoaded={}",
-                branch, standPos, level.getBlockState(standPos), level.getBlockState(standPos.below()),
-                level.hasChunk(standPos.getX() >> 4, standPos.getZ() >> 4));
     }
 
     /**

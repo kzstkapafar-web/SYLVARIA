@@ -3,6 +3,7 @@ package net.sylvariamod.block;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustColorTransitionOptions;
+import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -53,21 +54,28 @@ public class SylvariaPortalBlock extends Block {
         level.addParticle(new DustColorTransitionOptions(COLOR_MOSS, COLOR_GLOW, 1.2F), x, y, z, 0.0, 0.0, 0.0);
     }
 
+    /**
+     * ИСПРАВЛЕНО (найдено по диагностическому логу - настоящая причина "падаю в пустоту"):
+     * раньше resolve() + entity.changeDimension(transition) вызывались СИНХРОННО прямо
+     * внутри entityInside() - а это колбэк коллизии блока, срабатывающий ПОСРЕДИ цикла тика
+     * сущностей движка. Лог чётко показал: постройка портала и пол под точкой появления
+     * были корректны (grass_block на месте, чанк загружен), НО entityInside на исходном
+     * портале в оверворлде продолжал срабатывать ЕЩЁ НЕСКОЛЬКО ТИКОВ ПОСЛЕ вызова
+     * changeDimension() - то есть игрок физически не покидал исходное измерение сразу же,
+     * несмотря на то что резолв уже отработал. Это ровно та причина, по которой ванильный
+     * портал в Незер тоже не телепортирует мгновенно изнутри своего аналога entityInside, а
+     * копит "portalTime" и переносит игрока позже, в более безопасной точке тика.
+     *
+     * Фикс: кулдаун выставляется СРАЗУ (синхронно, как и раньше - иначе будет цикл), но сам
+     * тяжёлый резолв позиции + changeDimension() откладывается на следующий серверный тик
+     * через TickTask - то есть выполняется уже ВНЕ цикла тика сущностей, в безопасной точке,
+     * как это делает и ванильный код.
+     */
     @Override
     public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
         if (level.isClientSide() || !(level instanceof ServerLevel serverLevel)) {
             return;
         }
-        // ДИАГНОСТИКА (временная, для поиска "падаю в пустоту после портала"): логируем
-        // КАЖДЫЙ вызов entityInside, даже те, что отсекаются кулдауном - если один переход
-        // игрока триггерит этот метод несколько раз подряд (например, из-за нескольких
-        // блоков портала в bounding box игрока), это может объяснить конфликтующие
-        // повторные построения. entity.tickCount вместо игрового тика - не требует доступа к
-        // серверу здесь.
-        net.sylvariamod.SylvariaMod.LOGGER.info(
-                "[Sylvaria][portal-debug] entityInside called: entity={} pos={} onCooldown={} tickCount={}",
-                entity.getName().getString(), pos, entity.isOnPortalCooldown(), entity.tickCount);
-
         if (entity.isOnPortalCooldown() || !entity.canChangeDimensions(serverLevel, serverLevel)) {
             return;
         }
@@ -79,40 +87,40 @@ public class SylvariaPortalBlock extends Block {
             return;
         }
 
-        // Кулдаун СРАЗУ, до телепорта - иначе цикл каждый тик.
+        // Кулдаун СРАЗУ, синхронно, до планирования отложенной задачи - иначе за оставшиеся
+        // тики этого же вызова entityInside успеет сработать ещё раз и запланирует телепорт
+        // повторно.
         entity.setPortalCooldown();
 
         // Если портал был честно зажжён в рамке - используем её реальный размер/ось,
         // иначе (например, блок выдан командой без рамки) - разумные значения по умолчанию.
+        // Замеряем СЕЙЧАС (а не в отложенной задаче) - рамка гарантированно на месте именно
+        // в этот момент, пока игрок ещё стоит в портале.
         SylvariaPortalShape.Shape shape = SylvariaPortalShape.measureIgnited(serverLevel, pos);
         Direction.Axis axis = shape != null ? shape.axis() : state.getValue(AXIS);
         int width = shape != null ? shape.width() : 2;
         int height = shape != null ? shape.height() : 3;
 
-        SylvariaTeleporter.Destination dest = SylvariaTeleporter.resolve(destination, pos, axis, width, height);
+        serverLevel.getServer().tell(new TickTask(serverLevel.getServer().getTickCount() + 1, () -> {
+            // Отложенная часть - строит портал на другой стороне и телепортирует. Сущность
+            // могла успеть покинуть мир/умереть за этот один тик - на всякий случай проверяем.
+            if (!entity.isAlive() || entity.isRemoved()) {
+                return;
+            }
 
-        // ДИАГНОСТИКА: проверяем ещё раз через секунду ПОСЛЕ появления игрока - если блок
-        // на этот момент уже пропал, значит что-то стирает его позже, а не проблема самой
-        // постройки в момент resolve().
-        BlockPos standPosForLog = dest.standPos();
-        destination.getServer().tell(new net.minecraft.server.TickTask(
-                destination.getServer().getTickCount() + 20,
-                () -> net.sylvariamod.SylvariaMod.LOGGER.info(
-                        "[Sylvaria][portal-debug] 1s later: standPos={} blockAtStand={} blockBelow={} chunkLoaded={}",
-                        standPosForLog, destination.getBlockState(standPosForLog), destination.getBlockState(standPosForLog.below()),
-                        destination.hasChunk(standPosForLog.getX() >> 4, standPosForLog.getZ() >> 4))
-        ));
+            SylvariaTeleporter.Destination dest = SylvariaTeleporter.resolve(destination, pos, axis, width, height);
 
-        DimensionTransition transition = new DimensionTransition(
-                destination,
-                new Vec3(dest.standPos().getX() + 0.5, dest.standPos().getY(), dest.standPos().getZ() + 0.5),
-                Vec3.ZERO,
-                entity.getYRot(),
-                entity.getXRot(),
-                false,
-                DimensionTransition.DO_NOTHING
-        );
+            DimensionTransition transition = new DimensionTransition(
+                    destination,
+                    new Vec3(dest.standPos().getX() + 0.5, dest.standPos().getY(), dest.standPos().getZ() + 0.5),
+                    Vec3.ZERO,
+                    entity.getYRot(),
+                    entity.getXRot(),
+                    false,
+                    DimensionTransition.DO_NOTHING
+            );
 
-        entity.changeDimension(transition);
+            entity.changeDimension(transition);
+        }));
     }
 }
