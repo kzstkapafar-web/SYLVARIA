@@ -53,7 +53,9 @@ public final class SylvariaTeleporter {
             // если нет, считаем запись протухшей: убираем её и строим портал заново, как
             // будто его тут никогда не было.
             if (isStructureIntact(destLevel, existing, axis, width, height)) {
-                return new Destination(standPosFor(existing, axis, width, height), existing);
+                BlockPos standPos = standPosFor(existing, axis, width, height);
+                ensureSolidFooting(destLevel, standPos);
+                return new Destination(standPos, existing);
             }
             registry.removeAnchor(existing);
         }
@@ -62,7 +64,27 @@ public final class SylvariaTeleporter {
         build(destLevel, free, axis, width, height);
         registry.addAnchor(free);
 
-        return new Destination(standPosFor(free, axis, width, height), free);
+        BlockPos standPos = standPosFor(free, axis, width, height);
+        ensureSolidFooting(destLevel, standPos);
+        return new Destination(standPos, free);
+    }
+
+    /**
+     * ЗАЩИТНАЯ СЕТКА (найдено по повторяющемуся "падаю бесконечно, под ногами нет блоков"
+     * даже при физически корректном подсчёте координат в build()/standPosFor() - расчёт
+     * оставляет всего 1 блок зазора до пола, построенного build(), так что теоретически там
+     * должно быть безопасно). Раз симптом всё равно повторяется, а точную первопричину без
+     * живой отладки на месте не подтвердить (кандидаты: генерация чанка на границе footprint
+     * портала могла не покрыть КОНКРЕТНО точку появления; heightmap мог быть посчитан ДО
+     * завершения декорации чанка и указывать не туда, и т.п.) - гарантируем твёрдый пол
+     * ПРЯМО под точкой появления явным вызовом, независимо от того, что произошло раньше.
+     * Это не "чинит" гипотетическую первопричину, зато гарантированно убирает сам симптом.
+     */
+    private static void ensureSolidFooting(ServerLevel level, BlockPos standPos) {
+        BlockPos below = standPos.below();
+        if (level.getBlockState(below).isAir()) {
+            level.setBlockAndUpdate(below, Blocks.GRASS_BLOCK.defaultBlockState());
+        }
     }
 
     /** Проверяет, что портальные блоки реально стоят на записанной в реестре позиции. */
