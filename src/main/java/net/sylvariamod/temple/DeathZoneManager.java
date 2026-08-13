@@ -42,15 +42,13 @@ public class DeathZoneManager {
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
-        // ДИАГНОСТИЧЕСКИЙ РУБИЛЬНИК (см. TempleUtil.DEATH_ZONE_MANAGER_ENABLED).
-        if (!net.sylvariamod.temple.TempleUtil.DEATH_ZONE_MANAGER_ENABLED) return;
         tickCounter++;
 
-        // ОПТИМИЗАЦИЯ (по логу "Can't keep up! ... 54 ticks behind" сразу после входа в
-        // Sylvaria): было раз в 4 тика (5 раз/сек) - снижено до раз в 10 тиков (2 раза/сек).
-        // Клиентское сглаживание в ClientDeathZoneState всё ещё сгладит переходы плавно даже
-        // при более редких обновлениях - визуально разница минимальна, а нагрузка на поиск
-        // алтаря (TempleUtil.findNearestAltar) падает в 2.5 раза.
+        // Бисекцией (build 20/21) подтверждено, что DeathZoneManager НЕ был причиной
+        // зависаний генерации чанков в Sylvaria - виновником оказался AltarSpawnGuard (см.
+        // подробности там). Частота здесь снижена раньше "на всякий случай" по логу "Can't
+        // keep up" - оставляем сниженной, это не вредит (клиентское сглаживание в
+        // ClientDeathZoneState всё равно даёт плавный визуал даже при 2 обновлениях/сек).
         if (tickCounter % 10 != 0) return;
 
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
