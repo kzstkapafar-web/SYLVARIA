@@ -58,6 +58,16 @@ public class SylvariaPortalBlock extends Block {
         if (level.isClientSide() || !(level instanceof ServerLevel serverLevel)) {
             return;
         }
+        // ДИАГНОСТИКА (временная, для поиска "падаю в пустоту после портала"): логируем
+        // КАЖДЫЙ вызов entityInside, даже те, что отсекаются кулдауном - если один переход
+        // игрока триггерит этот метод несколько раз подряд (например, из-за нескольких
+        // блоков портала в bounding box игрока), это может объяснить конфликтующие
+        // повторные построения. entity.tickCount вместо игрового тика - не требует доступа к
+        // серверу здесь.
+        net.sylvariamod.SylvariaMod.LOGGER.info(
+                "[Sylvaria][portal-debug] entityInside called: entity={} pos={} onCooldown={} tickCount={}",
+                entity.getName().getString(), pos, entity.isOnPortalCooldown(), entity.tickCount);
+
         if (entity.isOnPortalCooldown() || !entity.canChangeDimensions(serverLevel, serverLevel)) {
             return;
         }
@@ -80,6 +90,18 @@ public class SylvariaPortalBlock extends Block {
         int height = shape != null ? shape.height() : 3;
 
         SylvariaTeleporter.Destination dest = SylvariaTeleporter.resolve(destination, pos, axis, width, height);
+
+        // ДИАГНОСТИКА: проверяем ещё раз через секунду ПОСЛЕ появления игрока - если блок
+        // на этот момент уже пропал, значит что-то стирает его позже, а не проблема самой
+        // постройки в момент resolve().
+        BlockPos standPosForLog = dest.standPos();
+        destination.getServer().tell(new net.minecraft.server.TickTask(
+                destination.getServer().getTickCount() + 20,
+                () -> net.sylvariamod.SylvariaMod.LOGGER.info(
+                        "[Sylvaria][portal-debug] 1s later: standPos={} blockAtStand={} blockBelow={} chunkLoaded={}",
+                        standPosForLog, destination.getBlockState(standPosForLog), destination.getBlockState(standPosForLog.below()),
+                        destination.hasChunk(standPosForLog.getX() >> 4, standPosForLog.getZ() >> 4))
+        ));
 
         DimensionTransition transition = new DimensionTransition(
                 destination,
