@@ -11,6 +11,16 @@ import net.sylvariamod.block.ModBlocks;
  */
 public class TempleUtil {
 
+    /**
+     * ДИАГНОСТИЧЕСКИЙ РУБИЛЬНИК (временный, для чистого эксперимента): если true, весь код
+     * зоны храма (DeathZoneManager, AltarSpawnGuard, TempleZoneClientHandler на клиенте)
+     * полностью отключается - findNearestAltar всегда мгновенно возвращает null, ничего не
+     * сканируя. Нужно однозначно ответить на вопрос "чанки не грузятся из-за моего кода или
+     * это было всегда, независимо от него" - без этого мы просто продолжим гадать вслепую.
+     * После эксперимента вернуть обратно в false.
+     */
+    public static final boolean DISABLED_FOR_DEBUGGING = true;
+
     // Радиус реального воздействия зоны храма (блоков). Единственное число, которым
     // управляется вся зона - меняешь его здесь, и меняется и урон/эффекты, и синхронизация,
     // и (через AltarSpawnGuard) радиус запрета спавна.
@@ -47,6 +57,8 @@ public class TempleUtil {
      * (трактуется как "алтаря здесь нет"), вместо того чтобы форсировать его загрузку.
      */
     public static BlockPos findNearestAltar(LevelAccessor level, BlockPos center) {
+        if (DISABLED_FOR_DEBUGGING) return null;
+
         BlockPos.MutableBlockPos mutable = new BlockPos.MutableBlockPos();
         BlockPos nearest = null;
         long bestDistSq = Long.MAX_VALUE;

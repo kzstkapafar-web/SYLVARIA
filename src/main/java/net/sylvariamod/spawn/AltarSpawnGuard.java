@@ -58,6 +58,11 @@ public class AltarSpawnGuard {
 
     @SubscribeEvent
     public static void onEntityJoin(EntityJoinLevelEvent event) {
+        // ДИАГНОСТИЧЕСКИЙ РУБИЛЬНИК (см. TempleUtil.DISABLED_FOR_DEBUGGING) - выходим
+        // максимально рано, ДО instanceof/isSameThread проверок, чтобы у этого хендлера
+        // не осталось вообще никакой работы на время эксперимента.
+        if (TempleUtil.DISABLED_FOR_DEBUGGING) return;
+
         if (event.getLevel().isClientSide()) return;
         if (!(event.getLevel() instanceof net.minecraft.server.level.ServerLevel serverLevel)) return;
         if (!serverLevel.getServer().isSameThread()) return; // см. комментарий класса выше
