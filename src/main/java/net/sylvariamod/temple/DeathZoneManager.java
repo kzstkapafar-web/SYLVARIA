@@ -44,9 +44,12 @@ public class DeathZoneManager {
         if (event.phase != TickEvent.Phase.END) return;
         tickCounter++;
 
-        // Раз в 4 тика (5 раз/сек) - достаточно часто, чтобы intensity не выглядела рваной
-        // после сглаживания на клиенте, и достаточно редко, чтобы не грузить поиск алтаря.
-        if (tickCounter % 4 != 0) return;
+        // ОПТИМИЗАЦИЯ (по логу "Can't keep up! ... 54 ticks behind" сразу после входа в
+        // Sylvaria): было раз в 4 тика (5 раз/сек) - снижено до раз в 10 тиков (2 раза/сек).
+        // Клиентское сглаживание в ClientDeathZoneState всё ещё сгладит переходы плавно даже
+        // при более редких обновлениях - визуально разница минимальна, а нагрузка на поиск
+        // алтаря (TempleUtil.findNearestAltar) падает в 2.5 раза.
+        if (tickCounter % 10 != 0) return;
 
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
         if (server == null) return;

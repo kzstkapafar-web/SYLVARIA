@@ -19,6 +19,15 @@ public class TempleUtil {
     // Немного шире эффекта, чтобы не терять храм у самой границы радиуса при поиске.
     private static final int SEARCH_RADIUS = 12;
 
+    // ОПТИМИЗАЦИЯ (по логу "Can't keep up! ... 54 ticks behind" сразу после входа в
+    // Sylvaria): вертикальный радиус скана раньше был равен горизонтальному (SEARCH_RADIUS),
+    // то есть куб 25x25x25 = до 15625 обращений к блокам за один вызов, когда чанки вокруг
+    // уже загружены (а они загружены - именно там стоит игрок). Алтарь - наземная
+    // конструкция, ему не нужно искать так далеко по высоте: уменьшаем вертикальный радиус
+    // отдельно от горизонтального, это почти вдвое сокращает объём сканирования без потери
+    // корректности для реального сценария (алтарь на разумной высоте от игрока).
+    private static final int VERTICAL_SEARCH_RADIUS = 6;
+
     // Радиус, в котором запрещён обычный ванильный спавн мобов (см. AltarSpawnGuard).
     // Чуть шире EFFECT_RADIUS - площадка перед алтарём не должна становиться ареной.
     public static final int NO_SPAWN_RADIUS = 14;
@@ -49,7 +58,7 @@ public class TempleUtil {
                 if (!level.hasChunk(x >> 4, z >> 4)) {
                     continue; // не форсируем загрузку/генерацию чанка - просто пропускаем
                 }
-                for (int dy = -SEARCH_RADIUS; dy <= SEARCH_RADIUS; dy++) {
+                for (int dy = -VERTICAL_SEARCH_RADIUS; dy <= VERTICAL_SEARCH_RADIUS; dy++) {
                     int y = cy + dy;
                     mutable.set(x, y, z);
                     if (level.getBlockState(mutable).is(ModBlocks.SYLVARIA_ALTAR.get())) {
