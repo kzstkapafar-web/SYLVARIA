@@ -42,9 +42,8 @@ public class DeathZoneManager {
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
-        // ДИАГНОСТИЧЕСКИЙ РУБИЛЬНИК (см. TempleUtil.DISABLED_FOR_DEBUGGING) - весь тик
-        // полностью пропускается на время эксперимента, до какой-либо работы.
-        if (net.sylvariamod.temple.TempleUtil.DISABLED_FOR_DEBUGGING) return;
+        // ДИАГНОСТИЧЕСКИЙ РУБИЛЬНИК (см. TempleUtil.DEATH_ZONE_MANAGER_ENABLED).
+        if (!net.sylvariamod.temple.TempleUtil.DEATH_ZONE_MANAGER_ENABLED) return;
         tickCounter++;
 
         // ОПТИМИЗАЦИЯ (по логу "Can't keep up! ... 54 ticks behind" сразу после входа в

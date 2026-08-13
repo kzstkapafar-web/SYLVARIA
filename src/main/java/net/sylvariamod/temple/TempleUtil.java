@@ -12,14 +12,17 @@ import net.sylvariamod.block.ModBlocks;
 public class TempleUtil {
 
     /**
-     * ДИАГНОСТИЧЕСКИЙ РУБИЛЬНИК (временный, для чистого эксперимента): если true, весь код
-     * зоны храма (DeathZoneManager, AltarSpawnGuard, TempleZoneClientHandler на клиенте)
-     * полностью отключается - findNearestAltar всегда мгновенно возвращает null, ничего не
-     * сканируя. Нужно однозначно ответить на вопрос "чанки не грузятся из-за моего кода или
-     * это было всегда, независимо от него" - без этого мы просто продолжим гадать вслепую.
-     * После эксперимента вернуть обратно в false.
+     * ДИАГНОСТИЧЕСКИЕ РУБИЛЬНИКИ (временные, для поиска виновника после подтверждённого
+     * эксперимента "с полностью выключенным кодом зоны храма чанки грузятся нормально").
+     * Раздельные флаги для двух независимых потребителей findNearestAltar - чтобы включать
+     * их по одному и понять, кто из двух реально виноват:
+     *   - DeathZoneManager: тикает 2 раза/сек, только для игроков, находящихся в Sylvaria.
+     *   - AltarSpawnGuard: срабатывает на КАЖДЫЙ спавн моба в Sylvaria, в том числе как
+     *     часть генерации новых чанков при исследовании территории - по историческим логам
+     *     это более вероятный кандидат (см. историю фиксов в самом AltarSpawnGuard.java).
      */
-    public static final boolean DISABLED_FOR_DEBUGGING = true;
+    public static final boolean DEATH_ZONE_MANAGER_ENABLED = true;
+    public static final boolean ALTAR_SPAWN_GUARD_ENABLED = false;
 
     // Радиус реального воздействия зоны храма (блоков). Единственное число, которым
     // управляется вся зона - меняешь его здесь, и меняется и урон/эффекты, и синхронизация,
@@ -57,8 +60,6 @@ public class TempleUtil {
      * (трактуется как "алтаря здесь нет"), вместо того чтобы форсировать его загрузку.
      */
     public static BlockPos findNearestAltar(LevelAccessor level, BlockPos center) {
-        if (DISABLED_FOR_DEBUGGING) return null;
-
         BlockPos.MutableBlockPos mutable = new BlockPos.MutableBlockPos();
         BlockPos nearest = null;
         long bestDistSq = Long.MAX_VALUE;
