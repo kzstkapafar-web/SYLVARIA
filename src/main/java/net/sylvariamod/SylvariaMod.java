@@ -52,6 +52,6 @@ public class SylvariaMod {
         // номером, значит собранный jar не содержит актуальные правки (например, фикс
         // зависания на "Подготовка области возрождения" в TempleUtil.findNearestAltar) - и
         // проблему нужно искать не в новом баге, а в том, что старый код всё ещё в сборке.
-        LOGGER.info("Sylvaria mod initializing - the forest awakens [altar-fixes build 23-SKIP-CHUNKGEN-SPAWNS]");
+        LOGGER.info("Sylvaria mod initializing - the forest awakens [altar-fixes build 24]");
     }
 }

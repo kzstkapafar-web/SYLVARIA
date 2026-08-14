@@ -77,6 +77,20 @@ public class FlowerAlleyFeature extends Feature<NoneFeatureConfiguration> {
                 if (!level.getBlockState(pos).isAir()) continue;
                 if (!isValidGround(level.getBlockState(pos.below()))) continue;
 
+                // ИСПРАВЛЕНО (найдено по логу: "Detected setBlock in a far chunk ...
+                // sylvaria:sylvaria_flower_alley"): путь аллеи может уходить до
+                // MAX_LENGTH=28 блоков в случайном направлении, плюс отклонение вбок - это
+                // легко выходит за пределы одной чанки (16 блоков), в которой фиче разрешено
+                // писать блоки. Раньше здесь просто вызывался setBlock без проверки - движок
+                // сам блокировал запись за пределами разрешённой области (без крашей и без
+                // порчи данных, это штатная защита), но при этом писал ERROR в лог на каждую
+                // такую попытку и впустую тратил время на всю подготовку позиции до этого
+                // момента. ensureCanWrite() - официальный, предназначенный именно для этого
+                // API WorldGenLevel: возвращает false, если писать в эту позицию сейчас
+                // небезопасно - тогда просто пропускаем эту точку тропинки, не пытаясь ничего
+                // ставить.
+                if (!level.ensureCanWrite(pos)) continue;
+
                 Block flower = flowers.get(random.nextInt(flowers.size()));
                 level.setBlock(pos, flower.defaultBlockState(), 2);
                 placedAny = true;

@@ -54,6 +54,7 @@ public class HangingPodFeature extends Feature<NoneFeatureConfiguration> {
                     BlockPos below = pos.below();
                     if (!level.getBlockState(below).isAir()) continue;
                     if (random.nextFloat() > CHANCE) continue;
+                    if (!level.ensureCanWrite(below)) continue;
 
                     level.setBlock(below, ModBlocks.SYLVARIA_GLOW_POD.get().defaultBlockState(), 2);
                     placedAny = true;
