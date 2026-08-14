@@ -43,6 +43,18 @@ public final class ClientDeathZoneState {
         targetIntensity = packet.intensity();
         curseLevel = packet.curseLevel();
         bloodMoonActive = packet.bloodMoonActive();
+
+        // ВРЕМЕННАЯ ДИАГНОСТИКА (для поиска "тумана/проклятия нет, хотя убийство животных и
+        // запрет спавна работают" - это доказывает, что сервер детектит зону верно, вопрос
+        // именно в доставке/применении на клиенте). Пишем в чат при каждом полученном пакете -
+        // если сообщения появляются при подходе к алтарю, значит сеть работает и дело в самом
+        // рендере тумана; если сообщений нет вообще - пакет не доходит или не отправляется.
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.player != null) {
+            mc.player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                    "[Sylvaria-debug] пакет получен: inZone=" + inZone + " intensity=" + targetIntensity
+                            + " curseLevel=" + curseLevel + " bloodMoon=" + bloodMoonActive), false);
+        }
     }
 
     /**

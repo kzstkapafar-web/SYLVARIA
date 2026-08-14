@@ -56,6 +56,8 @@ public class TempleZoneClientHandler {
     private static final float CURSE_FOG_GREEN = 0.0F;
     private static final float CURSE_FOG_BLUE = 0.0F;
 
+    private static boolean loggedFluidBlock = false;
+
     @SubscribeEvent
     public static void onFogColor(ViewportEvent.ComputeFogColor event) {
         float intensity = ClientDeathZoneState.getDisplayIntensity();
@@ -63,7 +65,19 @@ public class TempleZoneClientHandler {
         if (intensity <= 0.001F && curseLevel <= 0) return;
 
         Minecraft mc = Minecraft.getInstance();
-        if (mc.gameRenderer.getMainCamera().getFluidInCamera() != FogType.NONE) return;
+        FogType fluid = mc.gameRenderer.getMainCamera().getFluidInCamera();
+        if (fluid != FogType.NONE) {
+            // ВРЕМЕННАЯ ДИАГНОСТИКА: проверяем гипотезу, что рядом с водой (как на скриншоте
+            // с алтарём у воды) камера ложно детектится как "в жидкости", из-за чего весь
+            // туман/проклятие целиком пропускается этой ранней проверкой. Печатаем ОДИН раз
+            // за сессию, не спамим.
+            if (!loggedFluidBlock && mc.player != null) {
+                loggedFluidBlock = true;
+                mc.player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                        "[Sylvaria-debug] туман заблокирован: камера в жидкости (" + fluid + ")"), false);
+            }
+            return;
+        }
 
         float colorStrength = Math.min(0.30F + intensity * 0.35F, 0.65F);
         float targetR = lerp(FOG_RED, CURSE_FOG_RED, curseLevel / 3.0F);
