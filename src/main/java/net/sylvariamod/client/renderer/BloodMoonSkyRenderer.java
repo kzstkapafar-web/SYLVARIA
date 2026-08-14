@@ -53,6 +53,10 @@ public class BloodMoonSkyRenderer {
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
+        // ИСПРАВЛЕНО (баг: луна рисовалась в оверворлде): не хватало проверки текущего
+        // измерения игрока - луна Sylvaria должна показываться ТОЛЬКО пока игрок физически
+        // находится в измерении Sylvaria, а не всегда, когда флаг активности где-то true.
+        if (mc.level.dimension() != net.sylvariamod.dimension.ModDimensions.SYLVARIA_LEVEL) return;
 
         // Копия матрицы - не трогаем общий стек рендера уровня, только своя локальная матрица
         // для этого одного объекта.

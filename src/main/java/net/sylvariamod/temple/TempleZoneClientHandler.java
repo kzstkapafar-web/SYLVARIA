@@ -27,19 +27,21 @@ import net.sylvariamod.client.state.ClientDeathZoneState;
 public class TempleZoneClientHandler {
 
     // Максимальная дальность тумана - вне алтаря (intensity -> 0), но всё ещё в зоне.
-    private static final float OUTER_FOG_DISTANCE = 16.0F;
+    private static final float OUTER_FOG_DISTANCE = 12.0F;
     // Дальность тумана в упор к алтарю (intensity -> 1) - плотный туман вокруг игрока.
-    private static final float INNER_FOG_DISTANCE = 3.5F;
+    private static final float INNER_FOG_DISTANCE = 2.5F;
 
-    private static final float OUTER_FOG_START = 4.0F;
-    private static final float INNER_FOG_START = 0.6F;
+    private static final float OUTER_FOG_START = 3.0F;
+    private static final float INNER_FOG_START = 0.5F;
 
-    private static final float FOG_RED = 0.20F;
-    private static final float FOG_GREEN = 0.018F;
-    private static final float FOG_BLUE = 0.055F;
+    // УСИЛЕНО по отзыву "слабый красный дымок и очень слабые проклятия" - было
+    // 0.20/0.018/0.055 (мягкий пыльно-розовый), стало заметно темнее и насыщеннее.
+    private static final float FOG_RED = 0.35F;
+    private static final float FOG_GREEN = 0.01F;
+    private static final float FOG_BLUE = 0.04F;
 
-    // Проклятие максимального уровня делает туман заметно темнее и краснее.
-    private static final float CURSE_FOG_RED = 0.05F;
+    // Проклятие максимального уровня - теперь почти чёрно-красный, а не тёмно-бордовый.
+    private static final float CURSE_FOG_RED = 0.08F;
     private static final float CURSE_FOG_GREEN = 0.0F;
     private static final float CURSE_FOG_BLUE = 0.0F;
 
@@ -49,10 +51,17 @@ public class TempleZoneClientHandler {
         int curseLevel = ClientDeathZoneState.getCurseLevel();
         if (intensity <= 0.001F && curseLevel <= 0) return;
 
-        float colorStrength = Math.min(0.30F + intensity * 0.35F, 0.65F);
-        float targetR = lerp(FOG_RED, CURSE_FOG_RED, curseLevel / 3.0F);
-        float targetG = lerp(FOG_GREEN, CURSE_FOG_GREEN, curseLevel / 3.0F);
-        float targetB = lerp(FOG_BLUE, CURSE_FOG_BLUE, curseLevel / 3.0F);
+        // УСИЛЕНО: было 0.30-0.65 (даже в упор к алтарю обычный цвет неба "просвечивал" почти
+        // наполовину) - теперь 0.45-0.90, эффект гораздо более выраженный и заметный издалека,
+        // а не только при точном совпадении интенсивности.
+        float colorStrength = Math.min(0.45F + intensity * 0.45F, 0.90F);
+        // Проклятие само по себе (даже при небольшой intensity) теперь ощутимо утяжеляет
+        // цвет - раньше вклад curseLevel был линейным от 0 до 1/3 при первом уровне, теперь
+        // сразу даёт заметную примесь.
+        float curseBlend = Math.min(curseLevel / 2.0F, 1.0F);
+        float targetR = lerp(FOG_RED, CURSE_FOG_RED, curseBlend);
+        float targetG = lerp(FOG_GREEN, CURSE_FOG_GREEN, curseBlend);
+        float targetB = lerp(FOG_BLUE, CURSE_FOG_BLUE, curseBlend);
 
         event.setRed(lerp(event.getRed(), targetR, colorStrength));
         event.setGreen(lerp(event.getGreen(), targetG, colorStrength));
@@ -64,15 +73,16 @@ public class TempleZoneClientHandler {
         float intensity = ClientDeathZoneState.getDisplayIntensity();
         if (intensity <= 0.001F) return;
 
-        // Проклятие дополнительно чуть сужает дальность видимости сверх зональной интенсивности.
+        // Проклятие дополнительно сужает дальность видимости сверх зональной интенсивности -
+        // усилено с 8%/уровень до 12%/уровень.
         int curseLevel = ClientDeathZoneState.getCurseLevel();
-        float curseSqueeze = 1.0F - curseLevel * 0.08F;
+        float curseSqueeze = 1.0F - curseLevel * 0.12F;
 
         float farDistance = lerp(OUTER_FOG_DISTANCE, INNER_FOG_DISTANCE, intensity) * curseSqueeze;
         float nearDistance = lerp(OUTER_FOG_START, INNER_FOG_START, intensity);
 
-        nearDistance = Math.max(nearDistance, 0.4F);
-        farDistance = Math.max(farDistance, nearDistance + 2.0F);
+        nearDistance = Math.max(nearDistance, 0.3F);
+        farDistance = Math.max(farDistance, nearDistance + 1.5F);
 
         event.setNearPlaneDistance(nearDistance);
         event.setFarPlaneDistance(farDistance);

@@ -156,6 +156,26 @@ public class DeathZoneManager {
         }
     }
 
+    /**
+     * ИСПРАВЛЕНО (баг: "проклятие активируется без алтаря после смерти"): смерть и
+     * возрождение - это ОТДЕЛЬНЫЙ от портального перехода механизм, PlayerChangedDimensionEvent
+     * выше на него не срабатывает вообще. Из-за этого состояние проклятия (накопленное время в
+     * зоне в CurseManager) и последний отправленный пакет (LAST_SENT, включая bloodMoonActive)
+     * "застревали" на игроке после смерти в Sylvaria и продолжали действовать после
+     * возрождения где угодно - именно это и проявлялось как "проклятие само включается" и
+     * "кровавая луна видна в оверворлде". Полный сброс состояния на любое возрождение
+     * (независимо от того, в каком измерении игрок возродился) - смерть должна ОБНУЛЯТЬ
+     * прогресс проклятия, а не переносить его дальше.
+     */
+    @SubscribeEvent
+    public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            LAST_SENT.remove(player.getUUID());
+            CurseManager.remove(player.getUUID());
+            ModNetworking.sendToPlayer(player, new DeathZoneSyncPacket(false, 0.0F, 0, false));
+        }
+    }
+
     private static void killAnimalsNearAltars(ServerLevel level) {
         for (ServerPlayer player : level.players()) {
             BlockPos altar = TempleUtil.findNearestAltar(level, player.blockPosition());
