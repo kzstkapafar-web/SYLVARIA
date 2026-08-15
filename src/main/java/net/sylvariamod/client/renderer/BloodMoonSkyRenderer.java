@@ -16,17 +16,22 @@ import net.sylvariamod.client.state.ClientDeathZoneState;
 import org.joml.Matrix4f;
 
 /**
- * Рендер кровавой луны + покраснение неба в зоне алтаря.
+ * Рендер неба Sylvaria: покраснение неба у алтаря (с пульсацией), кровавая луна, попытка
+ * скрыть ванильную луну.
  *
- * ИСПРАВЛЕНО по прошлым логам сборки (см. историю): event.getPoseStack() в этой сборке
- * возвращает Matrix4f, не PoseStack; у Tesselator нет getBuilder(); у VertexConsumer в этой
- * версии addVertex()/setUv() вместо vertex()/uv()/endVertex().
+ * ДОБАВЛЕНО по запросу "плавная анимированная смена неба на кровавое": альфа покраснения неба
+ * теперь пульсирует синусоидой поверх базового значения от intensity - "дышащий" эффект вместо
+ * статичной прозрачности.
  *
- * ДОБАВЛЕНО по запросу "сделай небо кровавым когда я на алтаре": красный оттенок неба,
- * привязанный к той же intensity зоны, что и туман/проклятие (не к редкому условию кровавой
- * луны - тут именно "рядом с алтарём", а не "чьё-то проклятие достигло максимума"). Рисуется
- * как полупрозрачный красный "скайбокс" (5 больших граней куба без дна) вокруг камеры -
- * при полной интенсивности заметно краснит небо, при нулевой не рисуется вообще.
+ * ДОБАВЛЕНО по запросу "удали обычную луну из мира, чтобы было только то, что я добавляю":
+ * ЧЕСТНО - в этой сборке Forge нет миксинов и нет способа отменить конкретно отрисовку
+ * ванильной луны на уровне движка (RenderLevelStageEvent не даёт такой гранулярности). Вместо
+ * этого рисуется непрозрачный тёмный диск ПОВЕРХ того места, где должна быть ванильная луна -
+ * той же трансформацией (тот же угол поворота от time, то же расстояние), только чуть ближе к
+ * камере и крупнее, чтобы гарантированно перекрыть её. Поскольку time в Sylvaria зафиксирован
+ * (fixed_time всегда полночь), эта позиция статична и не "плывёт" относительно реальной луны.
+ * Если перекрытие всё же не идеально точное - причина именно в отсутствии миксинов, не баг в
+ * логике позиционирования.
  */
 public class BloodMoonSkyRenderer {
 
@@ -36,12 +41,22 @@ public class BloodMoonSkyRenderer {
     private static final float MOON_SIZE = 24.0F;
     private static final float MOON_DISTANCE = 100.0F;
 
+    // Диск, перекрывающий ванильную луну - чуть ближе к камере и крупнее самой луны.
+    private static final float OCCLUDER_SIZE = 34.0F;
+    private static final float OCCLUDER_DISTANCE = 95.0F;
+    private static final float OCCLUDER_R = 0.02F;
+    private static final float OCCLUDER_G = 0.01F;
+    private static final float OCCLUDER_B = 0.04F;
+
     // Полупрозрачный "скайбокс" покраснения неба - большой куб без дна вокруг камеры.
     private static final float SKY_TINT_RADIUS = 300.0F;
     private static final float SKY_TINT_R = 0.35F;
     private static final float SKY_TINT_G = 0.02F;
     private static final float SKY_TINT_B = 0.02F;
     private static final float SKY_TINT_MAX_ALPHA = 0.45F;
+    // Пульсация "дыхания" неба - амплитуда и скорость.
+    private static final float SKY_PULSE_AMPLITUDE = 0.25F;
+    private static final float SKY_PULSE_SPEED = 0.0015F;
 
     @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent event) {
@@ -51,16 +66,40 @@ public class BloodMoonSkyRenderer {
         if (mc.level == null) return;
         if (mc.level.dimension() != net.sylvariamod.dimension.ModDimensions.SYLVARIA_LEVEL) return;
 
+        renderMoonOccluder(event, mc);
         renderSkyTint(event, mc);
         renderBloodMoon(event, mc);
     }
 
-    /** Покраснение неба - зависит от той же intensity, что и туман/проклятие у алтаря. */
+    /** Перекрывает ванильную луну тёмным диском - см. пояснение в комментарии класса. */
+    private static void renderMoonOccluder(RenderLevelStageEvent event, Minecraft mc) {
+        Matrix4f matrix = new Matrix4f(event.getPoseStack());
+        matrix.rotateY((float) Math.toRadians(-90.0F));
+        matrix.rotateX((float) Math.toRadians(mc.level.getTimeOfDay(event.getPartialTick()) * 360.0F));
+
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        RenderSystem.disableBlend();
+        RenderSystem.disableDepthTest();
+
+        float s = OCCLUDER_SIZE;
+        BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        buffer.addVertex(matrix, -s, OCCLUDER_DISTANCE, -s).setColor(OCCLUDER_R, OCCLUDER_G, OCCLUDER_B, 1.0F);
+        buffer.addVertex(matrix, s, OCCLUDER_DISTANCE, -s).setColor(OCCLUDER_R, OCCLUDER_G, OCCLUDER_B, 1.0F);
+        buffer.addVertex(matrix, s, OCCLUDER_DISTANCE, s).setColor(OCCLUDER_R, OCCLUDER_G, OCCLUDER_B, 1.0F);
+        buffer.addVertex(matrix, -s, OCCLUDER_DISTANCE, s).setColor(OCCLUDER_R, OCCLUDER_G, OCCLUDER_B, 1.0F);
+        BufferUploader.drawWithShader(buffer.buildOrThrow());
+
+        RenderSystem.enableDepthTest();
+    }
+
+    /** Покраснение неба - зависит от той же intensity, что и туман/проклятие у алтаря, с пульсацией. */
     private static void renderSkyTint(RenderLevelStageEvent event, Minecraft mc) {
         float intensity = ClientDeathZoneState.getDisplayIntensity();
         if (intensity <= 0.001F) return;
 
-        float alpha = Math.min(intensity * SKY_TINT_MAX_ALPHA, SKY_TINT_MAX_ALPHA);
+        float pulse = 1.0F + SKY_PULSE_AMPLITUDE * (float) Math.sin(System.currentTimeMillis() * SKY_PULSE_SPEED);
+        float alpha = Math.min(intensity * SKY_TINT_MAX_ALPHA * pulse, SKY_TINT_MAX_ALPHA * (1.0F + SKY_PULSE_AMPLITUDE));
+
         Matrix4f matrix = new Matrix4f(event.getPoseStack());
 
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
@@ -72,26 +111,11 @@ public class BloodMoonSkyRenderer {
         BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         float r = SKY_TINT_RADIUS;
 
-        // Верх
-        quad(buffer, matrix,
-                -r, r, -r, r, r, -r, r, r, r, -r, r, r,
-                SKY_TINT_R, SKY_TINT_G, SKY_TINT_B, alpha);
-        // Север (-Z)
-        quad(buffer, matrix,
-                -r, -r, -r, r, -r, -r, r, r, -r, -r, r, -r,
-                SKY_TINT_R, SKY_TINT_G, SKY_TINT_B, alpha);
-        // Юг (+Z)
-        quad(buffer, matrix,
-                r, -r, r, -r, -r, r, -r, r, r, r, r, r,
-                SKY_TINT_R, SKY_TINT_G, SKY_TINT_B, alpha);
-        // Запад (-X)
-        quad(buffer, matrix,
-                -r, -r, r, -r, -r, -r, -r, r, -r, -r, r, r,
-                SKY_TINT_R, SKY_TINT_G, SKY_TINT_B, alpha);
-        // Восток (+X)
-        quad(buffer, matrix,
-                r, -r, -r, r, -r, r, r, r, r, r, r, -r,
-                SKY_TINT_R, SKY_TINT_G, SKY_TINT_B, alpha);
+        quad(buffer, matrix, -r, r, -r, r, r, -r, r, r, r, -r, r, r, SKY_TINT_R, SKY_TINT_G, SKY_TINT_B, alpha);
+        quad(buffer, matrix, -r, -r, -r, r, -r, -r, r, r, -r, -r, r, -r, SKY_TINT_R, SKY_TINT_G, SKY_TINT_B, alpha);
+        quad(buffer, matrix, r, -r, r, -r, -r, r, -r, r, r, r, r, r, SKY_TINT_R, SKY_TINT_G, SKY_TINT_B, alpha);
+        quad(buffer, matrix, -r, -r, r, -r, -r, -r, -r, r, -r, -r, r, r, SKY_TINT_R, SKY_TINT_G, SKY_TINT_B, alpha);
+        quad(buffer, matrix, r, -r, -r, r, -r, r, r, r, r, r, r, -r, SKY_TINT_R, SKY_TINT_G, SKY_TINT_B, alpha);
 
         BufferUploader.drawWithShader(buffer.buildOrThrow());
 
