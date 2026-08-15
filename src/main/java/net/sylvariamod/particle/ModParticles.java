@@ -18,4 +18,10 @@ public class ModParticles {
 
     public static final RegistryObject<SimpleParticleType> SYLVARIA_HAZE =
             PARTICLE_TYPES.register("sylvaria_haze", () -> new SimpleParticleType(false));
+
+    // ДОБАВЛЕНО по запросу "хочу видимый дым/туман, витающий повсюду" - отдельная от искр
+    // частица: крупная, полупрозрачная, медленная. Искры (SYLVARIA_HAZE) остаются как есть -
+    // это разные визуальные эффекты, не заменяют друг друга.
+    public static final RegistryObject<SimpleParticleType> SYLVARIA_MIST =
+            PARTICLE_TYPES.register("sylvaria_mist", () -> new SimpleParticleType(false));
 }

@@ -9,6 +9,7 @@ import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.event.RegisterColorHandlersEvent;
 import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
 import net.sylvariamod.client.particle.SylvariaHazeParticle;
+import net.sylvariamod.client.particle.SylvariaMistParticle;
 import net.sylvariamod.client.renderer.BloodMoonSkyRenderer;
 import net.sylvariamod.client.state.ClientFrameTicker;
 import net.sylvariamod.particle.ModParticles;
@@ -127,6 +128,7 @@ public class ClientSetup {
     @SubscribeEvent
     public static void registerParticleFactories(RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(ModParticles.SYLVARIA_HAZE.get(), SylvariaHazeParticle.Provider::new);
+        event.registerSpriteSet(ModParticles.SYLVARIA_MIST.get(), SylvariaMistParticle.Provider::new);
     }
 
     // The emissive overlay model (models/block/sylvaria_glow_mushroom_emissive.json) is not

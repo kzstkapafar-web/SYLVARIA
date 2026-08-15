@@ -43,6 +43,17 @@ public final class ClientDeathZoneState {
         targetIntensity = packet.intensity();
         curseLevel = packet.curseLevel();
         bloodMoonActive = packet.bloodMoonActive();
+
+        // ВРЕМЕННАЯ ДИАГНОСТИКА (для поиска "кровавое небо показывается без алтаря") -
+        // печатаем в чат КАЖДЫЙ полученный пакет. Если intensity действительно 0, но небо
+        // всё равно красное - проблема в рендере (BloodMoonSkyRenderer читает не то). Если
+        // intensity не 0 - значит сервер считает, что вы в радиусе действия алтаря (скорее
+        // всего рядом правда есть алтарь, просто не видно в кадре - радиус 10 блоков).
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.player != null) {
+            mc.player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                    "[Sylvaria-debug] inZone=" + inZone + " intensity=" + targetIntensity), false);
+        }
     }
 
     /**

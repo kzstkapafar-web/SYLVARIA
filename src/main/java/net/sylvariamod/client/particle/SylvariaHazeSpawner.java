@@ -48,6 +48,14 @@ public class SylvariaHazeSpawner {
     private static final double MIN_HEIGHT_ABOVE_GROUND = 0.3D;
     private static final double MAX_HEIGHT_ABOVE_GROUND = 7.0D;
 
+    // ДОБАВЛЕНО по запросу "хочу видимый дым, витающий повсюду" - отдельный, более плотный и
+    // близкий к игроку слой тумана (SylvariaMistParticle), стелется низко над землёй, в
+    // отличие от искр (SYLVARIA_HAZE), которые летают по всей высоте леса.
+    private static final int MIST_RADIUS = 14;
+    private static final int MIST_ATTEMPTS_PER_FRAME = 4;
+    private static final double MIST_MIN_HEIGHT = 0.1D;
+    private static final double MIST_MAX_HEIGHT = 1.8D;
+
     @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
@@ -99,6 +107,34 @@ public class SylvariaHazeSpawner {
             }
 
             level.addParticle(ModParticles.SYLVARIA_HAZE.get(), px, py, pz, 0.0D, 0.0D, 0.0D);
+        }
+
+        spawnMist(level, playerPos, random);
+    }
+
+    /** Плотный низкий слой тумана - см. пояснение у констант MIST_* выше. */
+    private static void spawnMist(ClientLevel level, BlockPos playerPos, net.minecraft.util.RandomSource random) {
+        for (int i = 0; i < MIST_ATTEMPTS_PER_FRAME; i++) {
+            if (random.nextFloat() > 0.6F) continue;
+
+            int dx = random.nextInt(MIST_RADIUS * 2) - MIST_RADIUS;
+            int dz = random.nextInt(MIST_RADIUS * 2) - MIST_RADIUS;
+            int x = playerPos.getX() + dx;
+            int z = playerPos.getZ() + dz;
+
+            if (!level.hasChunk(x >> 4, z >> 4)) continue;
+
+            int surfaceY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            double heightAboveGround = MIST_MIN_HEIGHT + random.nextDouble() * (MIST_MAX_HEIGHT - MIST_MIN_HEIGHT);
+            double px = x + 0.5D + (random.nextDouble() - 0.5D) * 1.5D;
+            double py = surfaceY + heightAboveGround;
+            double pz = z + 0.5D + (random.nextDouble() - 0.5D) * 1.5D;
+
+            BlockPos target = BlockPos.containing(px, py, pz);
+            if (!level.getBlockState(target).isAir()) continue;
+            if (!level.getFluidState(target).isEmpty()) continue;
+
+            level.addParticle(ModParticles.SYLVARIA_MIST.get(), px, py, pz, 0.0D, 0.0D, 0.0D);
         }
     }
 
