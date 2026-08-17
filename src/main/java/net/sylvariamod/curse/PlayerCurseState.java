@@ -33,8 +33,16 @@ public class PlayerCurseState {
     private int nextPulseTick = 0;
 
     public void tick(boolean inZone) {
+        tick(inZone, 1.0F);
+    }
+
+    /**
+     * ДОБАВЛЕНО (новый предмет - Осколок Проклятого Алтаря): accumulationRate < 1.0 замедляет
+     * накопление проклятия при удержании предмета в руке (см. CurseManager.tick).
+     */
+    public void tick(boolean inZone, float accumulationRate) {
         if (inZone) {
-            ticksInZone += TICKS_PER_CALL;
+            ticksInZone += (int) (TICKS_PER_CALL * accumulationRate);
         } else {
             // Проклятие спадает вдвое медленнее, чем накапливается - "постепенное ухудшение"
             // работает в обе стороны, а не обнуляется мгновенно на границе зоны.

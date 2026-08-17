@@ -6,6 +6,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.sylvariamod.block.ModBlockEntities;
 import net.sylvariamod.block.ModBlocks;
+import net.sylvariamod.item.ModItems;
 import net.sylvariamod.network.ModNetworking;
 import net.sylvariamod.particle.ModParticles;
 import net.sylvariamod.spawn.AltarSpawnGuard;
@@ -28,6 +29,7 @@ public class SylvariaMod {
 
         ModBlocks.BLOCKS.register(modEventBus);
         ModBlocks.ITEMS.register(modEventBus);
+        ModItems.ITEMS.register(modEventBus);
         ModBlockEntities.BLOCK_ENTITIES.register(modEventBus);
         ModParticles.PARTICLE_TYPES.register(modEventBus);
         ModFeatures.FEATURES.register(modEventBus);
@@ -52,6 +54,6 @@ public class SylvariaMod {
         // номером, значит собранный jar не содержит актуальные правки (например, фикс
         // зависания на "Подготовка области возрождения" в TempleUtil.findNearestAltar) - и
         // проблему нужно искать не в новом баге, а в том, что старый код всё ещё в сборке.
-        LOGGER.info("Sylvaria mod initializing - the forest awakens [altar-fixes build 32-SKY-DEBUG]");
+        LOGGER.info("Sylvaria mod initializing - the forest awakens [altar-fixes build 34-GRAND-TEMPLE]");
     }
 }

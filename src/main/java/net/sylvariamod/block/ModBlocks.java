@@ -240,6 +240,31 @@ public class ModBlocks {
     public static final RegistryObject<Item> SYLVARIA_TEMPLE_PILLAR_ITEM = ITEMS.register("sylvaria_temple_pillar",
             () -> new BlockItem(SYLVARIA_TEMPLE_PILLAR.get(), new Item.Properties()));
 
+    // ---- ДОБАВЛЕНО для расширенного храмового комплекса (см. GrandTempleFeature) ----
+    // Треснувший/осыпавшийся камень - элементы разрушения и старения для древних коридоров.
+    public static final RegistryObject<Block> SYLVARIA_TEMPLE_STONE_CRACKED = BLOCKS.register("sylvaria_temple_stone_cracked",
+            () -> new Block(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .strength(4.0F, 6.0F)
+                    .sound(SoundType.STONE)
+                    .requiresCorrectToolForDrops()));
+
+    public static final RegistryObject<Item> SYLVARIA_TEMPLE_STONE_CRACKED_ITEM = ITEMS.register("sylvaria_temple_stone_cracked",
+            () -> new BlockItem(SYLVARIA_TEMPLE_STONE_CRACKED.get(), new Item.Properties()));
+
+    // Напольная руна - отдельный круговой узор (не путать с настенной sylvaria_dark_bricks_runed),
+    // светится, используется для пола комнат/коридоров храмового комплекса.
+    public static final RegistryObject<Block> SYLVARIA_RUNE_FLOOR = BLOCKS.register("sylvaria_rune_floor",
+            () -> new Block(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .strength(4.0F, 6.0F)
+                    .sound(SoundType.STONE)
+                    .requiresCorrectToolForDrops()
+                    .lightLevel(state -> 6)));
+
+    public static final RegistryObject<Item> SYLVARIA_RUNE_FLOOR_ITEM = ITEMS.register("sylvaria_rune_floor",
+            () -> new BlockItem(SYLVARIA_RUNE_FLOOR.get(), new Item.Properties()));
+
     // ---- Подвесной светящийся стручок (крепится к нижней стороне листвы/бревна) ----
     public static final RegistryObject<Block> SYLVARIA_GLOW_POD = BLOCKS.register("sylvaria_glow_pod",
             () -> new net.sylvariamod.block.SylvariaHangingGrowthBlock(BlockBehaviour.Properties.of()

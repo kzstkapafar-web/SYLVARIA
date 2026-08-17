@@ -23,4 +23,10 @@ public class ModFeatures {
     // data/sylvaria/worldgen/configured_feature/sylvaria_glow_pod_hanging.json.
     public static final RegistryObject<Feature<NoneFeatureConfiguration>> HANGING_POD =
             FEATURES.register("hanging_pod", () -> new HangingPodFeature(NoneFeatureConfiguration.CODEC));
+
+    // ДОБАВЛЕНО по запросу "храм.txt" - большой процедурный храмовый комплекс (алтарная
+    // комната + 2 коридора + 2 комнаты). См. GrandTempleFeature для деталей архитектурного
+    // решения (почему процедурно, а не NBT-схемой).
+    public static final RegistryObject<Feature<NoneFeatureConfiguration>> GRAND_TEMPLE =
+            FEATURES.register("grand_temple", () -> new GrandTempleFeature(NoneFeatureConfiguration.CODEC));
 }

@@ -80,6 +80,9 @@ public class DeathZoneManager {
                 }
 
                 CurseLevel curseLevel = CurseManager.tick(player, inZone, tickCounter);
+                if (inZone) {
+                    rechargeCursedShard(player);
+                }
                 if (curseLevel.isMax()) severeCurseInLevel = true;
 
                 sendIfChanged(player, inZone, intensity, curseLevel);
@@ -173,6 +176,28 @@ public class DeathZoneManager {
             LAST_SENT.remove(player.getUUID());
             CurseManager.remove(player.getUUID());
             ModNetworking.sendToPlayer(player, new DeathZoneSyncPacket(false, 0.0F, 0, false));
+        }
+    }
+
+    /**
+     * ДОБАВЛЕНО (новый предмет - Осколок Проклятого Алтаря): пока игрок в зоне действия
+     * алтаря, предмет медленно перезаряжается - 1 заряд каждые 5 секунд непрерывного
+     * нахождения в зоне. Переиспользует УЖЕ вычисленный inZone из основного цикла тика -
+     * никакого дополнительного сканирования блоков не требуется (важно после долгой истории
+     * фиксов производительности в этом же файле/AltarSpawnGuard).
+     */
+    private static void rechargeCursedShard(ServerPlayer player) {
+        if (tickCounter % 100 != 0) return; // раз в 5 секунд (среди уже отфильтрованных вызовов)
+
+        rechargeIfHolding(player.getMainHandItem());
+        rechargeIfHolding(player.getOffhandItem());
+    }
+
+    private static void rechargeIfHolding(net.minecraft.world.item.ItemStack stack) {
+        if (!stack.is(net.sylvariamod.item.ModItems.SYLVARIA_CURSED_SHARD.get())) return;
+        int charges = net.sylvariamod.item.SylvariaCursedShardItem.getCharges(stack);
+        if (charges < net.sylvariamod.item.SylvariaCursedShardItem.MAX_CHARGES) {
+            net.sylvariamod.item.SylvariaCursedShardItem.setCharges(stack, charges + 1);
         }
     }
 

@@ -49,7 +49,16 @@ public final class CurseManager {
     /** Считает новый уровень проклятия и применяет эффекты. Вызывается раз в тик из DeathZoneManager. */
     public static CurseLevel tick(ServerPlayer player, boolean inZone, int currentTick) {
         PlayerCurseState state = getOrCreate(player.getUUID());
-        state.tick(inZone);
+
+        // ДОБАВЛЕНО (новый предмет - Осколок Проклятого Алтаря): пассивный эффект просто от
+        // ношения предмета в руке - проклятие копится на 25% медленнее. См.
+        // SylvariaCursedShardItem - предмет "оттягивает" часть проклятия на себя, но не
+        // отменяет его полностью (баланс: не делает алтарь безопасным, только смягчает).
+        boolean holdingShard = player.getMainHandItem().is(net.sylvariamod.item.ModItems.SYLVARIA_CURSED_SHARD.get())
+                || player.getOffhandItem().is(net.sylvariamod.item.ModItems.SYLVARIA_CURSED_SHARD.get());
+        float accumulationRate = holdingShard ? 0.75F : 1.0F;
+
+        state.tick(inZone, accumulationRate);
         CurseLevel level = state.getLevel();
         applyLevelEffects(player, state, level, currentTick);
         return level;
