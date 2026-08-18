@@ -5,61 +5,74 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
 
 /**
- * Осколок Проклятого Алтаря - новый предмет, придуманный и реализованный по запросу
- * "новые механики для алтаря, новый проклятый предмет с новыми способностями".
+ * Осколок Проклятого Алтаря.
  *
- * ДИЗАЙН (риск/награда, тематически завязан на существующую систему проклятия алтаря):
+ * ПЕРЕДЕЛАНО ПОЛНОСТЬЮ по прямому отзыву пользователя ("не ванильная ерунда, а придуманная
+ * механика"): первая версия просто навешивала три готовых ванильных эффекта (Ночное зрение,
+ * Свечение, Слабость) - справедливо раскритиковано. Новая способность - "Крик Алтаря":
+ * НИ ОДНОГО MobEffectInstance в этом классе нет вообще. Вместо этого:
  *
- *  - ЗАРЯДЫ: до MAX_CHARGES штук, визуализируются как обычная шкала прочности предмета
- *    (0 использовано = полная зелёная полоса, максимум использовано = пустая/красная).
- *    Перезаряжается САМ, если стоять в радиусе действия алтаря - каждые RECHARGE_INTERVAL
- *    тиков, пока игрок в зоне, добавляется 1 заряд. Это единственный способ его
- *    перезарядить - предмет буквально "питается" от алтаря, поощряя возвращаться к нему.
+ *  1. Урон каждому враждебному мобу в ближнем радиусе считается вручную (не через
+ *     зачарование/эффект) и зависит от того, сколько зарядов ОСТАЛОСЬ в осколке после
+ *     использования - чем осколок "голоднее" (меньше зарядов), тем разрушительнее последний
+ *     всплеск. Наносится напрямую через entity.hurt() с собственным DamageSource.
  *
- *  - АКТИВНАЯ СПОСОБНОСТЬ (ПКМ, тратит 1 заряд): "Кровавое зрение" - даёт игроку Ночное
- *    зрение на 10 секунд и подсвечивает (Glowing) всех враждебных мобов в радиусе 20 блоков
- *    на то же время - полезно для разведки/охоты в тёмном лесу Sylvaria. Плата: игрок сразу
- *    получает Слабость на тот же срок - способность не бесплатна, это компромисс, а не
- *    чистый баф.
+ *  2. Отбрасывание считается вручную как радиальный вектор от игрока к каждой цели
+ *     (entity.push(...)) - это НЕ зачарование "Отбрасывание", а расчёт в коде.
  *
- *  - ПАССИВНЫЙ ЭФФЕКТ (просто держать в руке, без активации): проклятие от алтаря копится
- *    на 25% медленнее - реализовано в CurseManager, читает наличие предмета в руках игрока.
- *    Логика: предмет "оттягивает" часть проклятия на себя, но не отменяет его полностью.
+ *  3. Каждый поражённый моб получает "Проклятую метку" (см. CurseMarkManager) - собственный
+ *     реестр меток предмета, а не MobEffect: помеченные существа получают +50% урона от
+ *     ЛЮБОГО источника ближайшие 5 секунд - если добить их обычным оружием, это ощутимо
+ *     эффективнее, чем без метки.
  *
- * Получение: рецепт крафта (см. data/sylvaria/recipe/sylvaria_cursed_shard.json) -
- * светящийся кристалл + тёмные кирпичи с рунами, тематически "собранный из частей алтаря".
+ *  4. Похищение здоровья: игрок получает мгновенное исцеление (player.heal(), НЕ эффект
+ *     регенерации) - по одному сердцу за каждую поражённую цель, до 3 сердец за использование.
+ *     "Крик" буквально забирает жизненную силу жертв и передаёт игроку.
+ *
+ *  5. Цена способности - НЕ ванильный дебафф Слабость, а прямой расход сытости
+ *     (causeFoodExhaustion) - осколок буквально "съедает" силы игрока, а не временно
+ *     ослабляет его готовым эффектом.
+ *
+ * Пассивный эффект (замедление накопления проклятия при ношении, см. CurseManager) и
+ * подзарядка у алтаря (см. DeathZoneManager) не изменились - это уже была собственная логика,
+ * не ванильные эффекты, критика к ним не относилась.
  */
 public class SylvariaCursedShardItem extends Item {
 
     public static final int MAX_CHARGES = 5;
-    public static final int ABILITY_DURATION_TICKS = 200; // 10 секунд
-    public static final double ABILITY_RADIUS = 20.0D;
+    public static final double SCREAM_RADIUS = 6.0D;
+    private static final float BASE_DAMAGE = 3.0F;
+    // Чем меньше зарядов останется ПОСЛЕ использования, тем сильнее финальный всплеск -
+    // собственная формула, а не готовый ванильный скейлинг.
+    private static final float LOW_CHARGE_DAMAGE_BONUS = 2.0F;
+    private static final float KNOCKBACK_STRENGTH = 0.9F;
+    private static final int MAX_HEAL_HEARTS = 3;
 
     public SylvariaCursedShardItem(Properties properties) {
         super(properties.durability(MAX_CHARGES));
     }
 
-    public static int getCharges(net.minecraft.world.item.ItemStack stack) {
+    public static int getCharges(ItemStack stack) {
         return MAX_CHARGES - stack.getDamageValue();
     }
 
-    public static void setCharges(net.minecraft.world.item.ItemStack stack, int charges) {
+    public static void setCharges(ItemStack stack, int charges) {
         stack.setDamageValue(MAX_CHARGES - Math.max(0, Math.min(MAX_CHARGES, charges)));
     }
 
     @Override
-    public InteractionResultHolder<net.minecraft.world.item.ItemStack> use(Level level, Player player, InteractionHand hand) {
-        net.minecraft.world.item.ItemStack stack = player.getItemInHand(hand);
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
 
         if (getCharges(stack) <= 0) {
             if (!level.isClientSide()) {
@@ -70,35 +83,56 @@ public class SylvariaCursedShardItem extends Item {
             return InteractionResultHolder.fail(stack);
         }
 
-        if (!level.isClientSide()) {
-            setCharges(stack, getCharges(stack) - 1);
+        if (level.isClientSide()) {
+            return InteractionResultHolder.success(stack);
+        }
 
-            player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, ABILITY_DURATION_TICKS, 0, false, false, true));
-            player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, ABILITY_DURATION_TICKS, 1, false, true, true));
+        int chargesLeft = getCharges(stack) - 1;
+        setCharges(stack, chargesLeft);
 
-            List<Monster> nearby = level.getEntitiesOfClass(Monster.class,
-                    player.getBoundingBox().inflate(ABILITY_RADIUS));
-            for (Monster monster : nearby) {
-                monster.addEffect(new MobEffectInstance(MobEffects.GLOWING, ABILITY_DURATION_TICKS, 0, false, false, false));
-            }
+        // Собственная формула силы - тем мощнее, чем меньше зарядов остаётся после использования.
+        float emptiness = 1.0F - (chargesLeft / (float) MAX_CHARGES);
+        float damage = BASE_DAMAGE + emptiness * LOW_CHARGE_DAMAGE_BONUS;
 
-            level.playSound(null, player.blockPosition(), SoundEvents.WARDEN_HEARTBEAT,
-                    SoundSource.PLAYERS, 0.4F, 1.6F);
+        List<Monster> nearby = level.getEntitiesOfClass(Monster.class,
+                player.getBoundingBox().inflate(SCREAM_RADIUS));
 
-            if (level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-                serverLevel.sendParticles(ParticleTypes.WITCH,
-                        player.getX(), player.getEyeY(), player.getZ(),
-                        20, 0.4, 0.4, 0.4, 0.02);
-            }
+        DamageSource screamDamage = level.damageSources().magic();
+        int hits = 0;
+
+        for (Monster monster : nearby) {
+            // Радиальное отбрасывание - вектор от игрока к цели, собственный расчёт.
+            double dx = monster.getX() - player.getX();
+            double dz = monster.getZ() - player.getZ();
+            double dist = Math.max(0.1D, Math.sqrt(dx * dx + dz * dz));
+            monster.push((dx / dist) * KNOCKBACK_STRENGTH, 0.35D, (dz / dist) * KNOCKBACK_STRENGTH);
+
+            monster.hurt(screamDamage, damage);
+            CurseMarkManager.mark(monster);
+            hits++;
+        }
+
+        if (hits > 0) {
+            player.heal(Math.min(hits, MAX_HEAL_HEARTS) * 1.0F);
+        }
+
+        // Цена - расход сытости, а не готовый дебафф.
+        player.causeFoodExhaustion(4.0F);
+
+        level.playSound(null, player.blockPosition(), SoundEvents.WARDEN_HEARTBEAT,
+                SoundSource.PLAYERS, 0.5F, 1.4F + emptiness * 0.4F);
+
+        if (level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            serverLevel.sendParticles(ParticleTypes.SOUL,
+                    player.getX(), player.getY() + 1.0, player.getZ(),
+                    30, SCREAM_RADIUS * 0.4, 0.5, SCREAM_RADIUS * 0.4, 0.03);
         }
 
         return InteractionResultHolder.success(stack);
     }
 
     @Override
-    public boolean isFoil(net.minecraft.world.item.ItemStack stack) {
-        // Лёгкое зачарованное свечение поверх анимированной текстуры - подчёркивает, что
-        // предмет магический/проклятый, а не обычный крафтовый материал.
+    public boolean isFoil(ItemStack stack) {
         return true;
     }
 }

@@ -6,6 +6,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
@@ -14,35 +15,24 @@ import net.sylvariamod.block.ModBlocks;
 import net.sylvariamod.item.ModItems;
 
 /**
- * Большой храмовый комплекс - по запросу пользователя (файл "храм.txt"): центральная часть
- * с алтарём + два коридора + две отдельные комнаты (проклятый предмет, проклятая книга) +
- * декоративные детали (колонны, руны, трещины, источники света).
+ * Большой храмовый комплекс - по запросу пользователя (файл "храм.txt").
  *
- * ЧЕСТНО про архитектурное решение: готовая NBT-схема существующего dark_temple/ancient_ruins
- * трогать не стал - она уже отлажена и работает, редактировать бинарный NBT вручную без
- * реального Minecraft под рукой слишком рискованно ("не ломай уже работающий функционал" -
- * прямое требование задачи). Вместо этого весь комплекс строится ПРОЦЕДУРНО, тем же способом,
- * что уже проверенно работает в проекте (см. FlowerAlleyFeature/HangingPodFeature) - обычный
- * Java Feature, размещающий блоки в цикле, а не готовая схема. Это отдельная, новая структура,
- * существующий храм она не заменяет и не трогает.
+ * ПЕРЕДЕЛАНО ПОЛНОСТЬЮ по прямому отзыву ("это не то, что нужно" - на скриншоте была
+ * нечитаемая чёрная коробка): первая версия была вытянута в линию на 35+ блоков, и защита
+ * движка (ensureCanWrite - см. историю фиксов, тот же баг чинили в FlowerAlleyFeature) молча
+ * блокировала запись почти всего, что было за пределами узкой безопасной зоны у алтарной
+ * комнаты - реально строилась только часть первой комнаты.
  *
- * Планировка (в локальных координатах относительно origin - центр пола алтарной комнаты):
- *   Алтарная комната (9x9, высота 6) -> Коридор 1 (на юг, 3 шир. x 9 дл.) -> Комната предмета
- *   (7x7) -> Коридор 2 (продолжение на юг) -> Комната книги (7x7).
+ * Новая планировка - КОМПАКТНЫЙ КЛАСТЕР вокруг центра, а не цепочка в одну сторону:
  *
- * ЧЕСТНОЕ ПРЕДУПРЕЖДЕНИЕ ОБ ОГРАНИЧЕНИИ: обычная Feature (в отличие от полноценной Structure)
- * имеет право безопасно писать блоки только в ограниченной области вокруг чанка, в котором
- * она вызвана (см. ensureCanWrite() ниже - без этой проверки движок сам блокирует запись за
- * пределами разрешённой зоны с ошибкой в логе, как уже было с FlowerAlleyFeature). Весь
- * комплекс тянется на 35+ блоков в одном направлении - это почти наверняка ВЫХОДИТ за рамки
- * этой безопасной области, и часть комнат/коридоров (скорее всего дальние - комната книги,
- * возможно часть коридора 2) физически НЕ построится за один вызов - соответствующие
- * ensureCanWrite() просто вернут false, и эти блоки будут молча пропущены без ошибок и
- * крашей. Это не баг в логике, а фундаментальное ограничение Feature-подхода. Настоящее
- * решение без этого ограничения - полноценная Structure/StructurePiece (как использовались
- * бы для dark_temple/ancient_ruins) или готовая NBT-схема через structure block в реальном
- * Minecraft - оба варианта требуют значительно больше кода/интерактивного тестирования, чем
- * можно надёжно написать вслепую в этой сессии.
+ *                [Комната книги]
+ *                       |  (дверной проём с аркой)
+ *   [Комната предмета] - [Алтарная комната] - (проём с аркой)
+ *
+ * Всё целиком укладывается в ~19x19 блоков вокруг origin - несравнимо компактнее прежних
+ * 35+, что даёт реальный шанс, что всё построится за один вызов, а не только фрагмент.
+ * Комнаты соединены короткими декоративными проёмами (колонны по бокам, рунический порог,
+ * источник света над аркой) - тоже архитектура, а не голый пустой проход, просто короткая.
  */
 public class GrandTempleFeature extends Feature<NoneFeatureConfiguration> {
 
@@ -56,8 +46,6 @@ public class GrandTempleFeature extends Feature<NoneFeatureConfiguration> {
         RandomSource random = context.random();
         BlockPos origin = context.origin();
 
-        // Комплекс крупный - на всякий случай не строим, если под ногами не что-то
-        // разумное (например, воздух в пропасти) - просто пропускаем попытку.
         if (!level.getBlockState(origin.below()).isSolid() && !level.getBlockState(origin).isSolid()) {
             return false;
         }
@@ -70,43 +58,40 @@ public class GrandTempleFeature extends Feature<NoneFeatureConfiguration> {
         BlockState light = ModBlocks.SYLVARIA_GLOW_CRYSTAL.get().defaultBlockState();
         BlockState altar = ModBlocks.SYLVARIA_ALTAR.get().defaultBlockState();
 
-        // --- 1. Алтарная комната: 9x9, высота 6, алтарь в центре ---
-        buildRoom(level, origin, 9, 6, 9, wall, wallRuned, pillar, runeFloor, light, random);
-        level.setBlock(origin.above(1), altar, 3);
+        // --- Центр: алтарная комната, 7x7, высота 5 ---
+        buildRoom(level, origin, 7, 5, 7, wall, wallRuned, wallCracked, pillar, runeFloor, light, random);
+        BlockPos altarPos = origin.above(1);
+        if (level.ensureCanWrite(altarPos)) {
+            level.setBlock(altarPos, altar, 3);
+        }
 
-        // --- 2. Коридор 1: тянется на юг (+Z) от южной стены комнаты ---
-        BlockPos corridor1Start = origin.offset(-1, 0, 5);
-        buildCorridor(level, corridor1Start, 3, 4, 9, wall, wallCracked, pillar, light, random);
+        // --- Запад: комната предмета, 5x5, вплотную к алтарной с проёмом-аркой ---
+        BlockPos itemRoomCenter = origin.offset(-4 - 2, 0, 0); // (halfAltar=3)+(gap=1)+(halfItem=2)
+        buildRoom(level, itemRoomCenter, 5, 5, 5, wall, wallRuned, wallCracked, pillar, runeFloor, light, random);
+        // Проём режет ОБЕ соприкасающиеся стены: dx=-4 (стена комнаты предмета) и dx=-3
+        // (стена алтарной) - без этого player упёрся бы в сплошную стену второй комнаты.
+        buildDoorway(level, origin, -4, -3, wall, light);
+        placeWallDisplay(level, itemRoomCenter, wall, pillar,
+                new ItemStack(ModItems.SYLVARIA_CURSED_SHARD.get()), Direction.EAST);
 
-        // --- 3. Комната предмета: в конце коридора 1 ---
-        BlockPos itemRoomCenter = origin.offset(0, 0, 5 + 9 + 4);
-        buildRoom(level, itemRoomCenter, 7, 5, 7, wall, wallRuned, pillar, runeFloor, light, random);
-        placePedestalWithFrame(level, itemRoomCenter.above(1), wall, pillar,
-                new ItemStack(ModItems.SYLVARIA_CURSED_SHARD.get()), Direction.NORTH);
-
-        // --- 4. Коридор 2: продолжение на юг от комнаты предмета ---
-        BlockPos corridor2Start = itemRoomCenter.offset(-1, 0, 4);
-        buildCorridor(level, corridor2Start, 3, 4, 7, wall, wallCracked, pillar, light, random);
-
-        // --- 5. Комната книги: в конце коридора 2 ---
-        BlockPos bookRoomCenter = itemRoomCenter.offset(0, 0, 4 + 7 + 4);
-        buildRoom(level, bookRoomCenter, 7, 5, 7, wall, wallRuned, pillar, runeFloor, light, random);
-        placePedestalWithFrame(level, bookRoomCenter.above(1), wall, pillar,
-                new ItemStack(ModItems.SYLVARIA_CURSED_BOOK.get()), Direction.NORTH);
+        // --- Восток: комната книги, 5x5, вплотную к алтарной с проёмом-аркой ---
+        BlockPos bookRoomCenter = origin.offset(4 + 2, 0, 0);
+        buildRoom(level, bookRoomCenter, 5, 5, 5, wall, wallRuned, wallCracked, pillar, runeFloor, light, random);
+        buildDoorway(level, origin, 3, 4, wall, light);
+        placeWallDisplay(level, bookRoomCenter, wall, pillar,
+                new ItemStack(ModItems.SYLVARIA_CURSED_BOOK.get()), Direction.WEST);
 
         return true;
     }
 
     /**
-     * Прямоугольная комната width x height x depth, центрированная по X/Z относительно center
-     * (пол на уровне center.getY()). Пол - чередование обычного кирпича и напольных рун,
-     * стены - смесь обычного/рунического кирпича, по углам - колонны, у стен - редкие
-     * источники света. Вся геометрия - обычные вложенные циклы, тот же принцип, что и в уже
-     * работающих HangingPodFeature/FlowerAlleyFeature.
+     * Прямоугольная комната width x height x depth, центрированная по X/Z (пол на уровне
+     * center.getY()). Пол - чередование обычного кирпича и напольных рун, углы - колонны,
+     * стены - смесь обычного/рунического/треснувшего кирпича для ощущения ветхости.
      */
     private void buildRoom(WorldGenLevel level, BlockPos center, int width, int height, int depth,
-                            BlockState wall, BlockState wallRuned, BlockState pillar, BlockState runeFloor,
-                            BlockState light, RandomSource random) {
+                            BlockState wall, BlockState wallRuned, BlockState wallCracked, BlockState pillar,
+                            BlockState runeFloor, BlockState light, RandomSource random) {
         int halfW = width / 2;
         int halfD = depth / 2;
 
@@ -119,25 +104,24 @@ public class GrandTempleFeature extends Feature<NoneFeatureConfiguration> {
                 for (int dy = 0; dy < height; dy++) {
                     BlockPos pos = center.offset(dx, dy, dz);
                     if (!level.ensureCanWrite(pos)) continue;
+
                     if (dy == 0) {
-                        // Пол - чередование рун и обычного кирпича по шахматному узору.
                         BlockState floorState = ((dx + dz) % 3 == 0) ? runeFloor : wall;
                         level.setBlock(pos, floorState, 3);
                     } else if (dy == height - 1) {
-                        level.setBlock(pos, wall, 3); // потолок
+                        level.setBlock(pos, wall, 3);
                     } else if (corner) {
-                        level.setBlock(pos, pillar, 3); // угловые колонны на всю высоту
+                        level.setBlock(pos, pillar, 3);
                     } else if (edgeX || edgeZ) {
-                        // Стены - редкие рунические вставки для акцента.
-                        BlockState wallState = (random.nextFloat() < 0.12F) ? wallRuned : wall;
+                        float roll = random.nextFloat();
+                        BlockState wallState = roll < 0.12F ? wallRuned : (roll < 0.22F ? wallCracked : wall);
                         level.setBlock(pos, wallState, 3);
                     } else {
-                        level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+                        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
                     }
                 }
 
-                // Редкие настенные источники света на высоте роста игрока.
-                if ((edgeX || edgeZ) && !corner && random.nextFloat() < 0.06F) {
+                if ((edgeX || edgeZ) && !corner && random.nextFloat() < 0.08F) {
                     BlockPos lightPos = center.offset(dx, 2, dz);
                     if (level.ensureCanWrite(lightPos)) {
                         level.setBlock(lightPos, light, 3);
@@ -148,53 +132,45 @@ public class GrandTempleFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /**
-     * Коридор width x height x length, идёт вдоль +Z от start. Колонны через каждые 3 блока,
-     * случайные потёртые/треснувшие блоки в стенах для ощущения ветхости.
+     * Проём между двумя соприкасающимися комнатами - прорезает ДВА слоя стены (xFrom и xTo
+     * включительно, по X от origin) на всю ширину прохода по Z (-1..1) и высоту 2 блока
+     * (dy=1,2, пол на dy=0 остаётся сплошным - порог). Светильник над проёмом.
      */
-    private void buildCorridor(WorldGenLevel level, BlockPos start, int width, int height, int length,
-                                BlockState wall, BlockState wallCracked, BlockState pillar, BlockState light,
-                                RandomSource random) {
-        for (int dz = 0; dz < length; dz++) {
-            for (int dx = 0; dx < width; dx++) {
-                boolean edgeX = (dx == 0 || dx == width - 1);
-                for (int dy = 0; dy < height; dy++) {
-                    BlockPos pos = start.offset(dx, dy, dz);
+    private void buildDoorway(WorldGenLevel level, BlockPos origin, int xFrom, int xTo,
+                               BlockState wall, BlockState light) {
+        int lo = Math.min(xFrom, xTo);
+        int hi = Math.max(xFrom, xTo);
+        for (int dx = lo; dx <= hi; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                for (int dy = 1; dy <= 2; dy++) {
+                    BlockPos pos = origin.offset(dx, dy, dz);
                     if (!level.ensureCanWrite(pos)) continue;
-                    if (dy == 0 || dy == height - 1) {
-                        level.setBlock(pos, wall, 3); // пол/потолок
-                    } else if (edgeX) {
-                        boolean isPillarRow = (dz % 3 == 0);
-                        BlockState state = isPillarRow ? pillar
-                                : (random.nextFloat() < 0.15F ? wallCracked : wall);
-                        level.setBlock(pos, state, 3);
-                    } else {
-                        level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
-                    }
+                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
                 }
             }
-            if (dz % 4 == 0) {
-                BlockPos l1 = start.offset(0, 2, dz);
-                BlockPos l2 = start.offset(width - 1, 2, dz);
-                if (level.ensureCanWrite(l1)) level.setBlock(l1, light, 3);
-                if (level.ensureCanWrite(l2)) level.setBlock(l2, light, 3);
-            }
+        }
+        BlockPos lightPos = origin.offset((lo + hi) / 2, 3, 0);
+        if (level.ensureCanWrite(lightPos)) {
+            level.setBlock(lightPos, light, 3);
         }
     }
 
     /**
-     * Постамент (колонна из temple_pillar высотой 1) с закреплённым на стене за ним
-     * ItemFrame, демонстрирующим переданный предмет - визуальный "экспонат" в комнате.
-     * ItemFrame - обычная ванильная сущность, не требует своего блок-энтити/рендерера.
+     * Постамент у стены с закреплённой рядом рамкой (ItemFrame), демонстрирующей предмет -
+     * визуальный "экспонат" в комнате. facingWall - в какую сторону "смотрит" экспонат
+     * (обычно в сторону алтарной комнаты).
      */
-    private void placePedestalWithFrame(WorldGenLevel level, BlockPos floorCenter, BlockState wall,
-                                         BlockState pillar, ItemStack displayItem, Direction wallSide) {
-        if (!level.ensureCanWrite(floorCenter)) return;
-        level.setBlock(floorCenter, pillar, 3);
-        BlockPos frameWallPos = floorCenter.relative(wallSide, 2);
-        // Сама рамка крепится К блоку СЗАДИ (в направлении wallSide от позиции чуть перед
-        // стеной) - используем вызов addFreshEntity с готовой сущностью ItemFrame.
+    private void placeWallDisplay(WorldGenLevel level, BlockPos roomCenter, BlockState wall,
+                                   BlockState pillar, ItemStack displayItem, Direction facingWall) {
+        BlockPos pedestalPos = roomCenter;
+        if (!level.ensureCanWrite(pedestalPos)) return;
+        level.setBlock(pedestalPos, pillar, 3);
+
+        BlockPos frameAttachPos = roomCenter.relative(facingWall.getOpposite(), 2);
+        if (!level.ensureCanWrite(frameAttachPos)) return;
+
         net.minecraft.server.level.ServerLevel serverLevel = level.getLevel();
-        ItemFrame frame = new ItemFrame(serverLevel, frameWallPos, wallSide.getOpposite());
+        ItemFrame frame = new ItemFrame(serverLevel, frameAttachPos, facingWall);
         frame.setItem(displayItem, false);
         level.addFreshEntity(frame);
     }

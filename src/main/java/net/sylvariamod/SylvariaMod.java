@@ -50,10 +50,14 @@ public class SylvariaMod {
         // раньше такой проверки не существовало вовсе, поэтому мобы спавнились прямо у алтаря.
         MinecraftForge.EVENT_BUS.register(AltarSpawnGuard.class);
 
+        // Собственная механика "Проклятой метки" Осколка Алтаря (см. CurseMarkManager) -
+        // НЕ ванильные MobEffect'ы, отдельный модификатор урона через LivingHurtEvent.
+        MinecraftForge.EVENT_BUS.register(net.sylvariamod.item.CurseMarkManager.class);
+
         // Маркер версии для диагностики по логам - если в latest.log НЕТ этой строки с этим
         // номером, значит собранный jar не содержит актуальные правки (например, фикс
         // зависания на "Подготовка области возрождения" в TempleUtil.findNearestAltar) - и
         // проблему нужно искать не в новом баге, а в том, что старый код всё ещё в сборке.
-        LOGGER.info("Sylvaria mod initializing - the forest awakens [altar-fixes build 34-GRAND-TEMPLE]");
+        LOGGER.info("Sylvaria mod initializing - the forest awakens [altar-fixes build 35-REDESIGN]");
     }
 }
