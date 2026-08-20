@@ -17,24 +17,26 @@ import net.sylvariamod.item.ModItems;
 /**
  * Большой храмовый комплекс - по запросу пользователя (файл "храм.txt").
  *
- * ПЕРЕДЕЛАНО ПОЛНОСТЬЮ по прямому отзыву ("это не то, что нужно" - на скриншоте была
- * нечитаемая чёрная коробка): первая версия была вытянута в линию на 35+ блоков, и защита
- * движка (ensureCanWrite - см. историю фиксов, тот же баг чинили в FlowerAlleyFeature) молча
- * блокировала запись почти всего, что было за пределами узкой безопасной зоны у алтарной
- * комнаты - реально строилась только часть первой комнаты.
+ * ПЕРЕДЕЛАНО ВО ВТОРОЙ РАЗ по отзыву: "не прямоугольная коробка, а ступенчатая пирамида
+ * (как египетские) с входом, коридорами и двумя комнатами".
  *
- * Новая планировка - КОМПАКТНЫЙ КЛАСТЕР вокруг центра, а не цепочка в одну сторону:
+ * Форма - ступенчатая пирамида (террасами - геометрически надёжнее строить циклами, чем
+ * гладкий 45-градусный скат, и так же однозначно читается как "древняя пирамида-храм").
+ * Основание 19x19, высота 11, сужается на 1 блок с каждой стороны каждые 2 уровня.
  *
- *                [Комната книги]
- *                       |  (дверной проём с аркой)
- *   [Комната предмета] - [Алтарная комната] - (проём с аркой)
+ * Раскладка по X на уровне нижних террас (везде между "карвед"-зонами оставлена СПЛОШНАЯ
+ * стена толщиной ровно 1 блок, которая и прорезается для дверных проёмов - без пересечений
+ * границ между зонами, как было в первой версии):
  *
- * Всё целиком укладывается в ~19x19 блоков вокруг origin - несравнимо компактнее прежних
- * 35+, что даёт реальный шанс, что всё построится за один вызов, а не только фрагмент.
- * Комнаты соединены короткими декоративными проёмами (колонны по бокам, рунический порог,
- * источник света над аркой) - тоже архитектура, а не голый пустой проход, просто короткая.
+ *   [Ниша осколка: -7..-5] [стена: -4] [Алтарная комната: -3..3] [стена: 4] [Ниша книги: 5..7]
+ *
+ * Вход - прямой коридор с южной грани (dz от алтарной стены наружу за пределы пирамиды).
  */
 public class GrandTempleFeature extends Feature<NoneFeatureConfiguration> {
+
+    private static final int BASE_HALF = 9;   // основание 19x19
+    private static final int HEIGHT = 11;
+    private static final int STEP_EVERY = 2;
 
     public GrandTempleFeature(com.mojang.serialization.Codec<NoneFeatureConfiguration> codec) {
         super(codec);
@@ -58,71 +60,128 @@ public class GrandTempleFeature extends Feature<NoneFeatureConfiguration> {
         BlockState light = ModBlocks.SYLVARIA_GLOW_CRYSTAL.get().defaultBlockState();
         BlockState altar = ModBlocks.SYLVARIA_ALTAR.get().defaultBlockState();
 
-        // --- Центр: алтарная комната, 7x7, высота 5 ---
-        buildRoom(level, origin, 7, 5, 7, wall, wallRuned, wallCracked, pillar, runeFloor, light, random);
-        BlockPos altarPos = origin.above(1);
+        // 1. Сплошная ступенчатая масса пирамиды.
+        buildSteppedPyramid(level, origin, wall, wallRuned, wallCracked, pillar, random);
+
+        // 2. Алтарная комната: dx -3..3, dz -3..3, пол dy=1, воздух dy=2..4.
+        carveRoom(level, origin, -3, 3, -3, 3, 1, 4, runeFloor, wall, light, random);
+        BlockPos altarPos = origin.offset(0, 2, 0);
         if (level.ensureCanWrite(altarPos)) {
             level.setBlock(altarPos, altar, 3);
         }
 
-        // --- Запад: комната предмета, 5x5, вплотную к алтарной с проёмом-аркой ---
-        BlockPos itemRoomCenter = origin.offset(-4 - 2, 0, 0); // (halfAltar=3)+(gap=1)+(halfItem=2)
-        buildRoom(level, itemRoomCenter, 5, 5, 5, wall, wallRuned, wallCracked, pillar, runeFloor, light, random);
-        // Проём режет ОБЕ соприкасающиеся стены: dx=-4 (стена комнаты предмета) и dx=-3
-        // (стена алтарной) - без этого player упёрся бы в сплошную стену второй комнаты.
-        buildDoorway(level, origin, -4, -3, wall, light);
-        placeWallDisplay(level, itemRoomCenter, wall, pillar,
+        // 3. Ниша осколка (запад): dx -7..-5 - между ней и алтарной ровно 1 блок стены (dx=-4).
+        carveRoom(level, origin, -7, -5, -2, 2, 1, 4, runeFloor, wall, light, random);
+        carveSingleWallDoorway(level, origin, -4, -1, 1, 2, 3);
+        placeDisplay(level, origin.offset(-6, 1, 0), pillar,
                 new ItemStack(ModItems.SYLVARIA_CURSED_SHARD.get()), Direction.EAST);
 
-        // --- Восток: комната книги, 5x5, вплотную к алтарной с проёмом-аркой ---
-        BlockPos bookRoomCenter = origin.offset(4 + 2, 0, 0);
-        buildRoom(level, bookRoomCenter, 5, 5, 5, wall, wallRuned, wallCracked, pillar, runeFloor, light, random);
-        buildDoorway(level, origin, 3, 4, wall, light);
-        placeWallDisplay(level, bookRoomCenter, wall, pillar,
+        // 4. Ниша книги (восток): dx 5..7, стена dx=4.
+        carveRoom(level, origin, 5, 7, -2, 2, 1, 4, runeFloor, wall, light, random);
+        carveSingleWallDoorway(level, origin, 4, -1, 1, 2, 3);
+        placeDisplay(level, origin.offset(6, 1, 0), pillar,
                 new ItemStack(ModItems.SYLVARIA_CURSED_BOOK.get()), Direction.WEST);
+
+        // 5. Вход: коридор с южной стены алтарной комнаты (dz=4) наружу за пределы пирамиды.
+        carveCorridor(level, origin, -1, 1, 4, 11, 1, 3, wall, light);
 
         return true;
     }
 
     /**
-     * Прямоугольная комната width x height x depth, центрированная по X/Z (пол на уровне
-     * center.getY()). Пол - чередование обычного кирпича и напольных рун, углы - колонны,
-     * стены - смесь обычного/рунического/треснувшего кирпича для ощущения ветхости.
+     * Сплошная ступенчатая масса - на каждом уровне высоты вычисляется сужающаяся
+     * "полутолщина" и весь квадрат этого размера заполняется камнем. Внешнее кольцо каждой
+     * террасы - редкие рунические/треснувшие вставки, на углах новых террас - колонны.
      */
-    private void buildRoom(WorldGenLevel level, BlockPos center, int width, int height, int depth,
-                            BlockState wall, BlockState wallRuned, BlockState wallCracked, BlockState pillar,
-                            BlockState runeFloor, BlockState light, RandomSource random) {
-        int halfW = width / 2;
-        int halfD = depth / 2;
+    private void buildSteppedPyramid(WorldGenLevel level, BlockPos origin, BlockState wall,
+                                      BlockState wallRuned, BlockState wallCracked, BlockState pillar,
+                                      RandomSource random) {
+        for (int dy = 0; dy < HEIGHT; dy++) {
+            int tier = dy / STEP_EVERY;
+            int half = Math.max(1, BASE_HALF - tier);
 
-        for (int dx = -halfW; dx <= halfW; dx++) {
-            for (int dz = -halfD; dz <= halfD; dz++) {
-                boolean edgeX = (dx == -halfW || dx == halfW);
-                boolean edgeZ = (dz == -halfD || dz == halfD);
-                boolean corner = edgeX && edgeZ;
-
-                for (int dy = 0; dy < height; dy++) {
-                    BlockPos pos = center.offset(dx, dy, dz);
+            for (int dx = -half; dx <= half; dx++) {
+                for (int dz = -half; dz <= half; dz++) {
+                    BlockPos pos = origin.offset(dx, dy, dz);
                     if (!level.ensureCanWrite(pos)) continue;
 
-                    if (dy == 0) {
-                        BlockState floorState = ((dx + dz) % 3 == 0) ? runeFloor : wall;
-                        level.setBlock(pos, floorState, 3);
-                    } else if (dy == height - 1) {
-                        level.setBlock(pos, wall, 3);
-                    } else if (corner) {
-                        level.setBlock(pos, pillar, 3);
-                    } else if (edgeX || edgeZ) {
+                    boolean edge = (Math.abs(dx) == half || Math.abs(dz) == half);
+                    boolean corner = (Math.abs(dx) == half && Math.abs(dz) == half);
+
+                    BlockState state;
+                    if (corner && dy % STEP_EVERY == 0) {
+                        state = pillar;
+                    } else if (edge) {
                         float roll = random.nextFloat();
-                        BlockState wallState = roll < 0.12F ? wallRuned : (roll < 0.22F ? wallCracked : wall);
-                        level.setBlock(pos, wallState, 3);
+                        state = roll < 0.10F ? wallRuned : (roll < 0.20F ? wallCracked : wall);
                     } else {
+                        state = wall;
+                    }
+                    level.setBlock(pos, state, 3);
+                }
+            }
+        }
+    }
+
+    /** Вырезает комнату внутри массы: пол на floorY, воздух с floorY+1 по airToY включительно. */
+    private void carveRoom(WorldGenLevel level, BlockPos origin, int xFrom, int xTo, int zFrom, int zTo,
+                            int floorY, int airToY, BlockState runeFloor, BlockState wall, BlockState light,
+                            RandomSource random) {
+        for (int dx = xFrom; dx <= xTo; dx++) {
+            for (int dz = zFrom; dz <= zTo; dz++) {
+                BlockPos floorPos = origin.offset(dx, floorY, dz);
+                if (level.ensureCanWrite(floorPos)) {
+                    boolean rune = ((dx + dz) % 3 == 0);
+                    level.setBlock(floorPos, rune ? runeFloor : wall, 3);
+                }
+                for (int dy = floorY + 1; dy <= airToY; dy++) {
+                    BlockPos pos = origin.offset(dx, dy, dz);
+                    if (level.ensureCanWrite(pos)) {
                         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
                     }
                 }
+            }
+        }
+        BlockPos lightPos = origin.offset((xFrom + xTo) / 2, airToY, (zFrom + zTo) / 2);
+        if (level.ensureCanWrite(lightPos)) {
+            level.setBlock(lightPos, light, 3);
+        }
+    }
 
-                if ((edgeX || edgeZ) && !corner && random.nextFloat() < 0.08F) {
-                    BlockPos lightPos = center.offset(dx, 2, dz);
+    /**
+     * Прорезает ОДНУ колонну стены (толщиной 1 блок, на координате wallX) между двумя уже
+     * вырезанными комнатами - именно поэтому раскладка выше специально оставляет ровно 1
+     * блок зазора между зонами, без пересечений границ.
+     */
+    private void carveSingleWallDoorway(WorldGenLevel level, BlockPos origin, int wallX,
+                                         int zFrom, int zTo, int yFrom, int yTo) {
+        for (int dz = zFrom; dz <= zTo; dz++) {
+            for (int dy = yFrom; dy <= yTo; dy++) {
+                BlockPos pos = origin.offset(wallX, dy, dz);
+                if (level.ensureCanWrite(pos)) {
+                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+        }
+    }
+
+    /** Входной коридор - от алтарной стены наружу за пределы пирамиды, с явным полом. */
+    private void carveCorridor(WorldGenLevel level, BlockPos origin, int xFrom, int xTo,
+                                int zFrom, int zTo, int floorY, int airToY, BlockState wall, BlockState light) {
+        for (int dx = xFrom; dx <= xTo; dx++) {
+            for (int dz = zFrom; dz <= zTo; dz++) {
+                BlockPos floorPos = origin.offset(dx, floorY, dz);
+                if (level.ensureCanWrite(floorPos)) {
+                    level.setBlock(floorPos, wall, 3);
+                }
+                for (int dy = floorY + 1; dy <= airToY; dy++) {
+                    BlockPos pos = origin.offset(dx, dy, dz);
+                    if (level.ensureCanWrite(pos)) {
+                        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+                    }
+                }
+                if (dz % 3 == 0) {
+                    BlockPos lightPos = origin.offset(dx, airToY, dz);
                     if (level.ensureCanWrite(lightPos)) {
                         level.setBlock(lightPos, light, 3);
                     }
@@ -132,45 +191,21 @@ public class GrandTempleFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /**
-     * Проём между двумя соприкасающимися комнатами - прорезает ДВА слоя стены (xFrom и xTo
-     * включительно, по X от origin) на всю ширину прохода по Z (-1..1) и высоту 2 блока
-     * (dy=1,2, пол на dy=0 остаётся сплошным - порог). Светильник над проёмом.
+     * Постамент с рамкой (ItemFrame) рядом, демонстрирующей предмет. ВАЖНО: рамка должна
+     * крепиться к настоящей ТВЁРДОЙ стене ниши, а не к воздуху внутри неё - постамент стоит
+     * в центре ниши, а стена находится в 2 блоках от него (1 блок - ещё воздух внутри ниши,
+     * 2 блока - уже сплошная стена пирамиды), поэтому смещение именно на 2, не на 1.
      */
-    private void buildDoorway(WorldGenLevel level, BlockPos origin, int xFrom, int xTo,
-                               BlockState wall, BlockState light) {
-        int lo = Math.min(xFrom, xTo);
-        int hi = Math.max(xFrom, xTo);
-        for (int dx = lo; dx <= hi; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                for (int dy = 1; dy <= 2; dy++) {
-                    BlockPos pos = origin.offset(dx, dy, dz);
-                    if (!level.ensureCanWrite(pos)) continue;
-                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
-                }
-            }
-        }
-        BlockPos lightPos = origin.offset((lo + hi) / 2, 3, 0);
-        if (level.ensureCanWrite(lightPos)) {
-            level.setBlock(lightPos, light, 3);
-        }
-    }
-
-    /**
-     * Постамент у стены с закреплённой рядом рамкой (ItemFrame), демонстрирующей предмет -
-     * визуальный "экспонат" в комнате. facingWall - в какую сторону "смотрит" экспонат
-     * (обычно в сторону алтарной комнаты).
-     */
-    private void placeWallDisplay(WorldGenLevel level, BlockPos roomCenter, BlockState wall,
-                                   BlockState pillar, ItemStack displayItem, Direction facingWall) {
-        BlockPos pedestalPos = roomCenter;
+    private void placeDisplay(WorldGenLevel level, BlockPos pedestalPos, BlockState pillar,
+                               ItemStack displayItem, Direction facing) {
         if (!level.ensureCanWrite(pedestalPos)) return;
         level.setBlock(pedestalPos, pillar, 3);
 
-        BlockPos frameAttachPos = roomCenter.relative(facingWall.getOpposite(), 2);
+        BlockPos frameAttachPos = pedestalPos.relative(facing.getOpposite(), 2).above(1);
         if (!level.ensureCanWrite(frameAttachPos)) return;
 
         net.minecraft.server.level.ServerLevel serverLevel = level.getLevel();
-        ItemFrame frame = new ItemFrame(serverLevel, frameAttachPos, facingWall);
+        ItemFrame frame = new ItemFrame(serverLevel, frameAttachPos, facing);
         frame.setItem(displayItem, false);
         level.addFreshEntity(frame);
     }
