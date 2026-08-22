@@ -1,0 +1,5 @@
+{
+  "type": "minecraft:max",
+  "argument1": "sylvaria:river/streams_strength",
+  "argument2": "sylvaria:river/wide_strength"
+}

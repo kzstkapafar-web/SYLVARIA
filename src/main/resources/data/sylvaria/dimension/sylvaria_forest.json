@@ -2,7 +2,7 @@
   "type": "sylvaria:sylvaria_forest",
   "generator": {
     "type": "minecraft:noise",
-    "settings": "minecraft:overworld",
+    "settings": "sylvaria:sylvaria_forest",
     "biome_source": {
       "type": "minecraft:fixed",
       "biome": "sylvaria:sylvaria_forest"
