@@ -1,9 +1,0 @@
-{
-  "type": "minecraft:shifted_noise",
-  "noise": "sylvaria:river_streams",
-  "xz_scale": 0.014,
-  "y_scale": 0.0,
-  "shift_x": "sylvaria:river/warp_x",
-  "shift_y": 0.0,
-  "shift_z": "sylvaria:river/warp_z"
-}
