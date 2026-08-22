@@ -1,11 +1,11 @@
 {
-  "ore_veins_enabled": true,
+  "ore_veins_enabled": false,
   "legacy_random_source": false,
   "default_block": { "Name": "minecraft:stone" },
   "default_fluid": { "Name": "minecraft:water", "Properties": { "level": "0" } },
   "sea_level": 63,
   "disable_mob_generation": false,
-  "aquifers_enabled": true,
+  "aquifers_enabled": false,
 
   "noise": {
     "min_y": -64,
@@ -14,22 +14,34 @@
     "size_vertical": 2
   },
 
+  "spawn_target": [
+    {
+      "temperature": { "min": -2.0, "max": 2.0 },
+      "humidity": { "min": -2.0, "max": 2.0 },
+      "continentalness": { "min": -2.0, "max": 2.0 },
+      "erosion": { "min": -2.0, "max": 2.0 },
+      "depth": { "min": -1.0, "max": 1.0 },
+      "weirdness": { "min": -2.0, "max": 2.0 },
+      "offset": 0.0
+    }
+  ],
+
   "noise_router": {
-    "barrier": "minecraft:overworld/barrier",
-    "fluid_level_floodedness": "minecraft:overworld/fluid_level_floodedness",
-    "fluid_level_spread": "minecraft:overworld/fluid_level_spread",
-    "lava": "minecraft:overworld/lava",
-    "temperature": "minecraft:overworld/temperature",
-    "vegetation": "minecraft:overworld/vegetation",
+    "barrier": 0.0,
+    "fluid_level_floodedness": 0.0,
+    "fluid_level_spread": 0.0,
+    "lava": 0.0,
+    "temperature": 0.0,
+    "vegetation": 0.0,
     "continents": "minecraft:overworld/continents",
     "erosion": "minecraft:overworld/erosion",
     "depth": "minecraft:overworld/depth",
     "ridges": "minecraft:overworld/ridges",
-    "initial_density_without_jaggedness": "minecraft:overworld/initial_density_without_jaggedness",
+    "initial_density_without_jaggedness": "minecraft:overworld/sloped_cheese",
     "final_density": "sylvaria:final_density",
-    "vein_toggle": "minecraft:overworld/vein_toggle",
-    "vein_ridged": "minecraft:overworld/vein_ridged",
-    "vein_gap": "minecraft:overworld/vein_gap"
+    "vein_toggle": -1.0,
+    "vein_ridged": 0.0,
+    "vein_gap": 0.0
   },
 
   "surface_rule": {

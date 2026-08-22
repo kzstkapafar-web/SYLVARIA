@@ -1,5 +1,5 @@
 {
   "type": "minecraft:add",
-  "argument1": "minecraft:overworld/final_density",
+  "argument1": "minecraft:overworld/sloped_cheese",
   "argument2": "sylvaria:river/offset"
 }
