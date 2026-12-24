@@ -1,424 +1,146 @@
 {
-  "credit": "Sylvaria mod - hanging glow pod (grows from underside of leaves/branches)",
-  "ambientocclusion": false,
   "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
   "textures": {
-    "particle": "sylvaria:block/sylvaria_glow_pod",
-    "all": "sylvaria:block/sylvaria_glow_pod"
+    "leaf": "sylvaria:block/sylvaria_leaves",
+    "g": "sylvaria:block/sylvaria_mushroom_gills",
+    "v": "sylvaria:block/sylvaria_log",
+    "particle": "sylvaria:block/sylvaria_leaves"
   },
   "elements": [
     {
-      "name": "stem",
       "from": [
-        7.3,
-        12,
-        7.3
+        7.5,
+        10,
+        7.5
       ],
       "to": [
-        8.7,
+        8.5,
         16,
-        8.7
+        8.5
       ],
       "faces": {
         "north": {
-          "uv": [
-            0,
-            0,
-            4,
-            4
-          ],
-          "texture": "#all"
+          "texture": "#v"
         },
         "south": {
-          "uv": [
-            0,
-            0,
-            4,
-            4
-          ],
-          "texture": "#all"
+          "texture": "#v"
         },
         "east": {
-          "uv": [
-            0,
-            0,
-            4,
-            4
-          ],
-          "texture": "#all"
+          "texture": "#v"
         },
         "west": {
-          "uv": [
-            0,
-            0,
-            4,
-            4
-          ],
-          "texture": "#all"
-        },
-        "up": {
-          "uv": [
-            0,
-            0,
-            4,
-            4
-          ],
-          "texture": "#all"
-        },
-        "down": {
-          "uv": [
-            0,
-            0,
-            4,
-            4
-          ],
-          "texture": "#all"
+          "texture": "#v"
         }
       }
     },
     {
-      "name": "neck",
       "from": [
-        6.6,
+        5.5,
         9,
-        6.6
+        5.5
       ],
       "to": [
-        9.4,
-        12,
-        9.4
+        10.5,
+        11,
+        10.5
       ],
       "faces": {
         "north": {
-          "uv": [
-            4,
-            0,
-            8,
-            4
-          ],
-          "texture": "#all"
+          "texture": "#leaf"
         },
         "south": {
-          "uv": [
-            4,
-            0,
-            8,
-            4
-          ],
-          "texture": "#all"
+          "texture": "#leaf"
         },
         "east": {
-          "uv": [
-            4,
-            0,
-            8,
-            4
-          ],
-          "texture": "#all"
+          "texture": "#leaf"
         },
         "west": {
-          "uv": [
-            4,
-            0,
-            8,
-            4
-          ],
-          "texture": "#all"
+          "texture": "#leaf"
         },
         "up": {
-          "uv": [
-            4,
-            0,
-            8,
-            4
-          ],
-          "texture": "#all"
+          "texture": "#leaf"
         },
         "down": {
-          "uv": [
-            4,
-            0,
-            8,
-            4
-          ],
-          "texture": "#all"
+          "texture": "#leaf"
         }
       }
     },
     {
-      "name": "bulb",
       "from": [
-        5.3,
-        4,
-        5.3
+        5,
+        3,
+        5
       ],
       "to": [
-        10.7,
+        11,
         9,
-        10.7
+        11
       ],
       "faces": {
         "north": {
-          "uv": [
-            0,
-            4,
-            8,
-            11
-          ],
-          "texture": "#all"
+          "texture": "#g"
         },
         "south": {
-          "uv": [
-            0,
-            4,
-            8,
-            11
-          ],
-          "texture": "#all"
+          "texture": "#g"
         },
         "east": {
-          "uv": [
-            0,
-            4,
-            8,
-            11
-          ],
-          "texture": "#all"
+          "texture": "#g"
         },
         "west": {
-          "uv": [
-            0,
-            4,
-            8,
-            11
-          ],
-          "texture": "#all"
+          "texture": "#g"
         },
         "up": {
-          "uv": [
-            0,
-            4,
-            8,
-            11
-          ],
-          "texture": "#all"
+          "texture": "#g"
         },
         "down": {
-          "uv": [
-            0,
-            4,
-            8,
-            11
-          ],
-          "texture": "#all"
+          "texture": "#g"
         }
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
       }
     },
     {
-      "name": "tip",
       "from": [
-        6.8,
+        6.5,
         1,
-        6.8
+        6.5
       ],
       "to": [
-        9.2,
-        4,
-        9.2
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            8,
-            0,
-            16,
-            7
-          ],
-          "texture": "#all"
-        },
-        "south": {
-          "uv": [
-            8,
-            0,
-            16,
-            7
-          ],
-          "texture": "#all"
-        },
-        "east": {
-          "uv": [
-            8,
-            0,
-            16,
-            7
-          ],
-          "texture": "#all"
-        },
-        "west": {
-          "uv": [
-            8,
-            0,
-            16,
-            7
-          ],
-          "texture": "#all"
-        },
-        "up": {
-          "uv": [
-            8,
-            0,
-            16,
-            7
-          ],
-          "texture": "#all"
-        },
-        "down": {
-          "uv": [
-            8,
-            0,
-            16,
-            7
-          ],
-          "texture": "#all"
-        }
-      }
-    },
-    {
-      "name": "leaflet_a",
-      "from": [
-        4.3,
         9.5,
-        7.0
-      ],
-      "to": [
-        6.6,
-        11.0,
-        8.2
+        3,
+        9.5
       ],
       "faces": {
         "north": {
-          "uv": [
-            0,
-            11,
-            8,
-            15
-          ],
-          "texture": "#all"
+          "texture": "#g"
         },
         "south": {
-          "uv": [
-            0,
-            11,
-            8,
-            15
-          ],
-          "texture": "#all"
+          "texture": "#g"
         },
         "east": {
-          "uv": [
-            0,
-            11,
-            8,
-            15
-          ],
-          "texture": "#all"
+          "texture": "#g"
         },
         "west": {
-          "uv": [
-            0,
-            11,
-            8,
-            15
-          ],
-          "texture": "#all"
+          "texture": "#g"
         },
         "up": {
-          "uv": [
-            0,
-            11,
-            8,
-            15
-          ],
-          "texture": "#all"
+          "texture": "#g"
         },
         "down": {
-          "uv": [
-            0,
-            11,
-            8,
-            15
-          ],
-          "texture": "#all"
+          "texture": "#g"
         }
-      }
-    },
-    {
-      "name": "leaflet_b",
-      "from": [
-        9.4,
-        9.5,
-        7.8
-      ],
-      "to": [
-        11.7,
-        11.0,
-        9.0
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            0,
-            11,
-            8,
-            15
-          ],
-          "texture": "#all"
-        },
-        "south": {
-          "uv": [
-            0,
-            11,
-            8,
-            15
-          ],
-          "texture": "#all"
-        },
-        "east": {
-          "uv": [
-            0,
-            11,
-            8,
-            15
-          ],
-          "texture": "#all"
-        },
-        "west": {
-          "uv": [
-            0,
-            11,
-            8,
-            15
-          ],
-          "texture": "#all"
-        },
-        "up": {
-          "uv": [
-            0,
-            11,
-            8,
-            15
-          ],
-          "texture": "#all"
-        },
-        "down": {
-          "uv": [
-            0,
-            11,
-            8,
-            15
-          ],
-          "texture": "#all"
-        }
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
       }
     }
   ]

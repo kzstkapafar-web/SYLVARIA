@@ -1,5 +1,7 @@
 {
   "variants": {
-    "": { "model": "sylvaria:block/sylvaria_flower_bell" }
+    "": {
+      "model": "sylvaria:block/sylvaria_flower_bell"
+    }
   }
 }

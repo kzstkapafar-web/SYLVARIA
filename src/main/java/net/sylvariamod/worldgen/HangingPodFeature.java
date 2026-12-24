@@ -22,7 +22,7 @@ import net.sylvariamod.block.ModBlocks;
 public class HangingPodFeature extends Feature<NoneFeatureConfiguration> {
 
     private static final int RADIUS_XZ = 6;
-    private static final int ABOVE_SURFACE = 16; // высота сканирования над локальной поверхностью
+    private static final int ABOVE_SURFACE = 32; // высота сканирования над локальной поверхностью
     private static final float CHANCE = 0.16F;   // шанс на каждый подходящий лист
 
     public HangingPodFeature(Codec<NoneFeatureConfiguration> codec) {

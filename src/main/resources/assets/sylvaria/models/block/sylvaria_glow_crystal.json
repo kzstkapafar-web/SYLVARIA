@@ -1,440 +1,462 @@
 {
-  "credit": "Sylvaria mod - arcane crystal shard (imported from user Blockbench model, rotations snapped to vanilla-valid single-axis angles)",
-  "ambientocclusion": false,
   "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
   "textures": {
-    "particle": "sylvaria:block/sylvaria_glow_crystal",
-    "cross": "sylvaria:block/sylvaria_glow_crystal"
+    "c": "sylvaria:block/sylvaria_glow_crystal",
+    "particle": "sylvaria:block/sylvaria_glow_crystal"
   },
   "elements": [
     {
-      "name": "main_p1",
       "from": [
-        3.5,
+        6,
         0,
-        8
+        6
       ],
       "to": [
-        12.5,
-        19,
-        8
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            0.0,
-            0.0,
-            16.0,
-            16.0
-          ],
-          "texture": "#cross"
-        },
-        "south": {
-          "uv": [
-            0.0,
-            0.0,
-            16.0,
-            16.0
-          ],
-          "texture": "#cross"
-        }
-      },
-      "rotation": {
-        "origin": [
-          8,
-          0,
-          8
-        ],
-        "axis": "y",
-        "angle": 45,
-        "rescale": false
-      }
-    },
-    {
-      "name": "main_p2",
-      "from": [
-        3.5,
-        0,
-        8
-      ],
-      "to": [
-        12.5,
-        19,
-        8
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            0.0,
-            0.0,
-            16.0,
-            16.0
-          ],
-          "texture": "#cross"
-        },
-        "south": {
-          "uv": [
-            0.0,
-            0.0,
-            16.0,
-            16.0
-          ],
-          "texture": "#cross"
-        }
-      },
-      "rotation": {
-        "origin": [
-          8,
-          0,
-          8
-        ],
-        "axis": "y",
-        "angle": -45,
-        "rescale": false
-      }
-    },
-    {
-      "name": "shard_a_p1",
-      "from": [
-        0.3999999999999999,
-        0,
-        5
-      ],
-      "to": [
-        4.6,
-        8.5,
-        5
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            0.0,
-            0.0,
-            16.0,
-            16.0
-          ],
-          "texture": "#cross"
-        },
-        "south": {
-          "uv": [
-            0.0,
-            0.0,
-            16.0,
-            16.0
-          ],
-          "texture": "#cross"
-        }
-      },
-      "rotation": {
-        "origin": [
-          2.5,
-          0,
-          5
-        ],
-        "axis": "y",
-        "angle": 45,
-        "rescale": false
-      }
-    },
-    {
-      "name": "shard_a_p2",
-      "from": [
-        0.3999999999999999,
-        0,
-        5
-      ],
-      "to": [
-        4.6,
-        8.5,
-        5
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            0.0,
-            0.0,
-            16.0,
-            16.0
-          ],
-          "texture": "#cross"
-        },
-        "south": {
-          "uv": [
-            0.0,
-            0.0,
-            16.0,
-            16.0
-          ],
-          "texture": "#cross"
-        }
-      },
-      "rotation": {
-        "origin": [
-          2.5,
-          0,
-          5
-        ],
-        "axis": "y",
-        "angle": -45,
-        "rescale": false
-      }
-    },
-    {
-      "name": "shard_b_p1",
-      "from": [
-        11.2,
-        0,
-        4
-      ],
-      "to": [
-        14.8,
-        7,
-        4
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            0.0,
-            0.0,
-            16.0,
-            16.0
-          ],
-          "texture": "#cross"
-        },
-        "south": {
-          "uv": [
-            0.0,
-            0.0,
-            16.0,
-            16.0
-          ],
-          "texture": "#cross"
-        }
-      },
-      "rotation": {
-        "origin": [
-          13,
-          0,
-          4
-        ],
-        "axis": "y",
-        "angle": 22.5,
-        "rescale": false
-      }
-    },
-    {
-      "name": "shard_b_p2",
-      "from": [
-        11.2,
-        0,
-        4
-      ],
-      "to": [
-        14.8,
-        7,
-        4
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            0.0,
-            0.0,
-            16.0,
-            16.0
-          ],
-          "texture": "#cross"
-        },
-        "south": {
-          "uv": [
-            0.0,
-            0.0,
-            16.0,
-            16.0
-          ],
-          "texture": "#cross"
-        }
-      },
-      "rotation": {
-        "origin": [
-          13,
-          0,
-          4
-        ],
-        "axis": "y",
-        "angle": -45,
-        "rescale": false
-      }
-    },
-    {
-      "name": "shard_c_p1",
-      "from": [
-        9.1,
-        0,
-        13
-      ],
-      "to": [
-        13.9,
         10,
-        13
+        12,
+        10
       ],
       "faces": {
         "north": {
-          "uv": [
-            0.0,
-            0.0,
-            16.0,
-            16.0
-          ],
-          "texture": "#cross"
+          "texture": "#c"
         },
         "south": {
-          "uv": [
-            0.0,
-            0.0,
-            16.0,
-            16.0
-          ],
-          "texture": "#cross"
+          "texture": "#c"
+        },
+        "east": {
+          "texture": "#c"
+        },
+        "west": {
+          "texture": "#c"
+        },
+        "up": {
+          "texture": "#c"
+        },
+        "down": {
+          "texture": "#c"
         }
       },
-      "rotation": {
-        "origin": [
-          11.5,
-          0,
-          13
-        ],
-        "axis": "y",
-        "angle": 45,
-        "rescale": false
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
       }
     },
     {
-      "name": "shard_c_p2",
       "from": [
-        9.1,
-        0,
-        13
+        7.0,
+        12,
+        7.0
       ],
       "to": [
-        13.9,
-        10,
-        13
+        9.0,
+        15.0,
+        9.0
       ],
       "faces": {
         "north": {
-          "uv": [
-            0.0,
-            0.0,
-            16.0,
-            16.0
-          ],
-          "texture": "#cross"
+          "texture": "#c"
         },
         "south": {
-          "uv": [
-            0.0,
-            0.0,
-            16.0,
-            16.0
-          ],
-          "texture": "#cross"
+          "texture": "#c"
+        },
+        "east": {
+          "texture": "#c"
+        },
+        "west": {
+          "texture": "#c"
+        },
+        "up": {
+          "texture": "#c"
+        },
+        "down": {
+          "texture": "#c"
         }
       },
-      "rotation": {
-        "origin": [
-          11.5,
-          0,
-          13
-        ],
-        "axis": "y",
-        "angle": -22.5,
-        "rescale": false
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
       }
     },
     {
-      "name": "shard_d_p1",
       "from": [
-        3.2,
+        3.25,
         0,
-        11.5
+        6.75
       ],
       "to": [
-        5.8,
-        4.5,
-        11.5
+        5.75,
+        8,
+        9.25
       ],
       "faces": {
         "north": {
-          "uv": [
-            0.0,
-            0.0,
-            16.0,
-            16.0
-          ],
-          "texture": "#cross"
+          "texture": "#c"
         },
         "south": {
-          "uv": [
-            0.0,
-            0.0,
-            16.0,
-            16.0
-          ],
-          "texture": "#cross"
+          "texture": "#c"
+        },
+        "east": {
+          "texture": "#c"
+        },
+        "west": {
+          "texture": "#c"
+        },
+        "up": {
+          "texture": "#c"
+        },
+        "down": {
+          "texture": "#c"
         }
       },
       "rotation": {
         "origin": [
           4.5,
           0,
-          11.5
+          8
         ],
-        "axis": "y",
-        "angle": 45,
-        "rescale": false
+        "axis": "z",
+        "angle": 22.5
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
       }
     },
     {
-      "name": "shard_d_p2",
       "from": [
-        3.2,
-        0,
-        11.5
+        3.875,
+        8,
+        7.375
       ],
       "to": [
-        5.8,
-        4.5,
-        11.5
+        5.125,
+        9.875,
+        8.625
       ],
       "faces": {
         "north": {
-          "uv": [
-            0.0,
-            0.0,
-            16.0,
-            16.0
-          ],
-          "texture": "#cross"
+          "texture": "#c"
         },
         "south": {
-          "uv": [
-            0.0,
-            0.0,
-            16.0,
-            16.0
-          ],
-          "texture": "#cross"
+          "texture": "#c"
+        },
+        "east": {
+          "texture": "#c"
+        },
+        "west": {
+          "texture": "#c"
+        },
+        "up": {
+          "texture": "#c"
+        },
+        "down": {
+          "texture": "#c"
         }
       },
       "rotation": {
         "origin": [
           4.5,
           0,
+          8
+        ],
+        "axis": "z",
+        "angle": 22.5
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      }
+    },
+    {
+      "from": [
+        10.25,
+        0,
+        6.75
+      ],
+      "to": [
+        12.75,
+        7,
+        9.25
+      ],
+      "faces": {
+        "north": {
+          "texture": "#c"
+        },
+        "south": {
+          "texture": "#c"
+        },
+        "east": {
+          "texture": "#c"
+        },
+        "west": {
+          "texture": "#c"
+        },
+        "up": {
+          "texture": "#c"
+        },
+        "down": {
+          "texture": "#c"
+        }
+      },
+      "rotation": {
+        "origin": [
+          11.5,
+          0,
+          8
+        ],
+        "axis": "z",
+        "angle": -22.5
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      }
+    },
+    {
+      "from": [
+        10.875,
+        7,
+        7.375
+      ],
+      "to": [
+        12.125,
+        8.875,
+        8.625
+      ],
+      "faces": {
+        "north": {
+          "texture": "#c"
+        },
+        "south": {
+          "texture": "#c"
+        },
+        "east": {
+          "texture": "#c"
+        },
+        "west": {
+          "texture": "#c"
+        },
+        "up": {
+          "texture": "#c"
+        },
+        "down": {
+          "texture": "#c"
+        }
+      },
+      "rotation": {
+        "origin": [
+          11.5,
+          0,
+          8
+        ],
+        "axis": "z",
+        "angle": -22.5
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      }
+    },
+    {
+      "from": [
+        7,
+        0,
+        3.5
+      ],
+      "to": [
+        9,
+        6,
+        5.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#c"
+        },
+        "south": {
+          "texture": "#c"
+        },
+        "east": {
+          "texture": "#c"
+        },
+        "west": {
+          "texture": "#c"
+        },
+        "up": {
+          "texture": "#c"
+        },
+        "down": {
+          "texture": "#c"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          4.5
+        ],
+        "axis": "x",
+        "angle": -22.5
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      }
+    },
+    {
+      "from": [
+        7.5,
+        6,
+        4.0
+      ],
+      "to": [
+        8.5,
+        7.5,
+        5.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#c"
+        },
+        "south": {
+          "texture": "#c"
+        },
+        "east": {
+          "texture": "#c"
+        },
+        "west": {
+          "texture": "#c"
+        },
+        "up": {
+          "texture": "#c"
+        },
+        "down": {
+          "texture": "#c"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          4.5
+        ],
+        "axis": "x",
+        "angle": -22.5
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      }
+    },
+    {
+      "from": [
+        6.5,
+        0,
+        10.0
+      ],
+      "to": [
+        9.5,
+        9,
+        13.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#c"
+        },
+        "south": {
+          "texture": "#c"
+        },
+        "east": {
+          "texture": "#c"
+        },
+        "west": {
+          "texture": "#c"
+        },
+        "up": {
+          "texture": "#c"
+        },
+        "down": {
+          "texture": "#c"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          0,
           11.5
         ],
-        "axis": "y",
-        "angle": -45,
-        "rescale": false
+        "axis": "x",
+        "angle": 22.5
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      }
+    },
+    {
+      "from": [
+        7.25,
+        9,
+        10.75
+      ],
+      "to": [
+        8.75,
+        11.25,
+        12.25
+      ],
+      "faces": {
+        "north": {
+          "texture": "#c"
+        },
+        "south": {
+          "texture": "#c"
+        },
+        "east": {
+          "texture": "#c"
+        },
+        "west": {
+          "texture": "#c"
+        },
+        "up": {
+          "texture": "#c"
+        },
+        "down": {
+          "texture": "#c"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          11.5
+        ],
+        "axis": "x",
+        "angle": 22.5
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
       }
     }
   ]

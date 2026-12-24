@@ -3,6 +3,8 @@
   "values": [
     "sylvaria:sylvaria_log",
     "sylvaria:sylvaria_stripped_log",
-    "sylvaria:sylvaria_planks"
+    "sylvaria:sylvaria_planks",
+    "sylvaria:sylvaria_mushroom_cap",
+    "sylvaria:sylvaria_mushroom_stem"
   ]
 }

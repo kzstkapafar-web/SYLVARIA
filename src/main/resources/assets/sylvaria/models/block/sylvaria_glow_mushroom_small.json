@@ -1,139 +1,42 @@
 {
-  "credit": "Sylvaria mod - standalone small glow mushroom (split from paired model, recentered)",
-  "ambientocclusion": false,
   "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
   "textures": {
-    "particle": "sylvaria:block/sylvaria_glow_mushroom",
-    "cross": "sylvaria:block/sylvaria_glow_mushroom"
+    "cap": "sylvaria:block/sylvaria_mushroom_cap",
+    "capglow": "sylvaria:block/sylvaria_mushroom_cap_glow",
+    "gills": "sylvaria:block/sylvaria_mushroom_gills",
+    "stem": "sylvaria:block/sylvaria_mushroom_stem",
+    "particle": "sylvaria:block/sylvaria_mushroom_cap"
   },
   "elements": [
     {
-      "name": "small_stem",
       "from": [
-        7.25,
+        7,
         0,
-        7.25
+        7
       ],
       "to": [
-        8.75,
-        3,
-        8.75
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            15.375,
-            4.125,
-            15.75,
-            4.875
-          ],
-          "texture": "#cross",
-          "tintindex": 3
-        },
-        "south": {
-          "uv": [
-            15.375,
-            4.125,
-            15.75,
-            4.875
-          ],
-          "texture": "#cross",
-          "tintindex": 3
-        },
-        "east": {
-          "uv": [
-            15.375,
-            4.125,
-            15.75,
-            4.875
-          ],
-          "texture": "#cross",
-          "tintindex": 3
-        },
-        "west": {
-          "uv": [
-            15.375,
-            4.125,
-            15.75,
-            4.875
-          ],
-          "texture": "#cross",
-          "tintindex": 3
-        },
-        "down": {
-          "uv": [
-            15.375,
-            4.125,
-            15.75,
-            4.875
-          ],
-          "texture": "#cross",
-          "tintindex": 3
-        }
-      }
-    },
-    {
-      "name": "small_cap_neck",
-      "from": [
-        6,
-        3,
-        6
-      ],
-      "to": [
-        10,
+        9,
         4,
-        10
+        9
       ],
       "faces": {
         "north": {
-          "uv": [
-            0.125,
-            8.625,
-            1.125,
-            8.875
-          ],
-          "texture": "#cross"
+          "texture": "#stem"
         },
         "south": {
-          "uv": [
-            0.125,
-            8.625,
-            1.125,
-            8.875
-          ],
-          "texture": "#cross"
+          "texture": "#stem"
         },
         "east": {
-          "uv": [
-            0.125,
-            8.625,
-            1.125,
-            8.875
-          ],
-          "texture": "#cross"
+          "texture": "#stem"
         },
         "west": {
-          "uv": [
-            0.125,
-            8.625,
-            1.125,
-            8.875
-          ],
-          "texture": "#cross"
-        },
-        "down": {
-          "uv": [
-            11.875,
-            4.125,
-            12.875,
-            5.125
-          ],
-          "texture": "#cross"
+          "texture": "#stem"
         }
       }
     },
     {
-      "name": "small_cap_belly",
       "from": [
         5,
         4,
@@ -146,63 +49,46 @@
       ],
       "faces": {
         "north": {
-          "uv": [
-            0.125,
-            7.375,
-            1.625,
-            7.875
-          ],
-          "texture": "#cross"
+          "texture": "#cap"
         },
         "south": {
-          "uv": [
-            0.125,
-            7.375,
-            1.625,
-            7.875
-          ],
-          "texture": "#cross"
+          "texture": "#cap"
         },
         "east": {
-          "uv": [
-            0.125,
-            7.375,
-            1.625,
-            7.875
-          ],
-          "texture": "#cross"
+          "texture": "#cap"
         },
         "west": {
-          "uv": [
-            0.125,
-            7.375,
-            1.625,
-            7.875
-          ],
-          "texture": "#cross"
+          "texture": "#cap"
         },
         "up": {
-          "uv": [
-            6.875,
-            4.125,
-            8.375,
-            5.625
-          ],
-          "texture": "#cross"
-        },
-        "down": {
-          "uv": [
-            8.625,
-            4.125,
-            10.125,
-            5.625
-          ],
-          "texture": "#cross"
+          "texture": "#cap"
         }
       }
     },
     {
-      "name": "small_cap_top",
+      "from": [
+        5,
+        4,
+        5
+      ],
+      "to": [
+        11,
+        4.02,
+        11
+      ],
+      "faces": {
+        "down": {
+          "texture": "#gills"
+        }
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      }
+    },
+    {
       "from": [
         6,
         6,
@@ -210,55 +96,60 @@
       ],
       "to": [
         10,
-        7,
+        7.5,
         10
       ],
       "faces": {
         "north": {
-          "uv": [
-            1.375,
-            8.625,
-            2.375,
-            8.875
-          ],
-          "texture": "#cross"
+          "texture": "#cap"
         },
         "south": {
-          "uv": [
-            1.375,
-            8.625,
-            2.375,
-            8.875
-          ],
-          "texture": "#cross"
+          "texture": "#cap"
         },
         "east": {
-          "uv": [
-            1.375,
-            8.625,
-            2.375,
-            8.875
-          ],
-          "texture": "#cross"
+          "texture": "#cap"
         },
         "west": {
-          "uv": [
-            1.375,
-            8.625,
-            2.375,
-            8.875
-          ],
-          "texture": "#cross"
+          "texture": "#cap"
         },
         "up": {
-          "uv": [
-            13.125,
-            4.125,
-            14.125,
-            5.125
-          ],
-          "texture": "#cross"
+          "texture": "#cap"
         }
+      }
+    },
+    {
+      "from": [
+        4.98,
+        4,
+        4.98
+      ],
+      "to": [
+        11.02,
+        6.02,
+        11.02
+      ],
+      "faces": {
+        "north": {
+          "texture": "#capglow"
+        },
+        "south": {
+          "texture": "#capglow"
+        },
+        "east": {
+          "texture": "#capglow"
+        },
+        "west": {
+          "texture": "#capglow"
+        },
+        "up": {
+          "texture": "#capglow"
+        }
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
       }
     }
   ]

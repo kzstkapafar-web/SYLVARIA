@@ -9,6 +9,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -17,23 +19,38 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.sylvariamod.dimension.ModDimensions;
+import net.sylvariamod.portal.PortalRegistrySavedData;
 import net.sylvariamod.portal.SylvariaPortalShape;
 import net.sylvariamod.portal.SylvariaTeleporter;
 import org.joml.Vector3f;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
 public class SylvariaPortalBlock extends Block {
 
-    // Только горизонтальные оси - портал стоит "стеной", как портал в Нижний мир.
     public static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.HORIZONTAL_AXIS;
 
-    // Цвета частиц взяты из палитры биома sylvaria_forest: мшисто-зелёный -> фиолетовое свечение.
+    private static final VoxelShape SHAPE_X = Block.box(0, 0, 6, 16, 16, 10);
+    private static final VoxelShape SHAPE_Z = Block.box(6, 0, 0, 10, 16, 16);
     private static final Vector3f COLOR_MOSS = new Vector3f(0.31f, 0.78f, 0.36f);
     private static final Vector3f COLOR_GLOW = new Vector3f(0.56f, 0.36f, 0.85f);
+    private static final int SURVIVAL_DELAY_TICKS = 60;
+
+    /** UUID -> {последний тик внутри портала, сколько тиков подряд}. */
+    private static final Map<UUID, long[]> WAITING = new HashMap<>();
 
     public SylvariaPortalBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(AXIS, Direction.Axis.X));
+    }
+
+    public static void clearState() {
+        WAITING.clear();
     }
 
     @Override
@@ -42,85 +59,69 @@ public class SylvariaPortalBlock extends Block {
     }
 
     @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return state.getValue(AXIS) == Direction.Axis.X ? SHAPE_X : SHAPE_Z;
+    }
+
+    @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-        if (random.nextInt(8) == 0) {
+        if (random.nextInt(100) == 0) {
             level.playLocalSound(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
                     SoundEvents.PORTAL_AMBIENT, SoundSource.BLOCKS,
                     0.25F, 0.9F + random.nextFloat() * 0.2F, false);
         }
-        double x = pos.getX() + random.nextDouble();
-        double y = pos.getY() + random.nextDouble();
-        double z = pos.getZ() + random.nextDouble();
-        level.addParticle(new DustColorTransitionOptions(COLOR_MOSS, COLOR_GLOW, 1.2F), x, y, z, 0.0, 0.0, 0.0);
+        if (random.nextInt(3) == 0) {
+            level.addParticle(new DustColorTransitionOptions(COLOR_MOSS, COLOR_GLOW, 1.2F),
+                    pos.getX() + random.nextDouble(), pos.getY() + random.nextDouble(),
+                    pos.getZ() + random.nextDouble(), 0.0, 0.0, 0.0);
+        }
     }
 
-    /**
-     * ИСПРАВЛЕНО (найдено по диагностическому логу - настоящая причина "падаю в пустоту"):
-     * раньше resolve() + entity.changeDimension(transition) вызывались СИНХРОННО прямо
-     * внутри entityInside() - а это колбэк коллизии блока, срабатывающий ПОСРЕДИ цикла тика
-     * сущностей движка. Лог чётко показал: постройка портала и пол под точкой появления
-     * были корректны (grass_block на месте, чанк загружен), НО entityInside на исходном
-     * портале в оверворлде продолжал срабатывать ЕЩЁ НЕСКОЛЬКО ТИКОВ ПОСЛЕ вызова
-     * changeDimension() - то есть игрок физически не покидал исходное измерение сразу же,
-     * несмотря на то что резолв уже отработал. Это ровно та причина, по которой ванильный
-     * портал в Незер тоже не телепортирует мгновенно изнутри своего аналога entityInside, а
-     * копит "portalTime" и переносит игрока позже, в более безопасной точке тика.
-     *
-     * Фикс: кулдаун выставляется СРАЗУ (синхронно, как и раньше - иначе будет цикл), но сам
-     * тяжёлый резолв позиции + changeDimension() откладывается на следующий серверный тик
-     * через TickTask - то есть выполняется уже ВНЕ цикла тика сущностей, в безопасной точке,
-     * как это делает и ванильный код.
-     */
     @Override
     public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        if (level.isClientSide() || !(level instanceof ServerLevel serverLevel)) {
+        if (!(level instanceof ServerLevel serverLevel)) {
             return;
         }
-        if (entity.isOnPortalCooldown() || !entity.canChangeDimensions(serverLevel, serverLevel)) {
+        // пока сущность стоит в портале, кулдаун продлевается: иначе её бросало бы туда-обратно
+        if (entity.isOnPortalCooldown()) {
+            entity.setPortalCooldown();
             return;
         }
-
         boolean inSylvaria = serverLevel.dimension().equals(ModDimensions.SYLVARIA_LEVEL);
-        var destinationKey = inSylvaria ? Level.OVERWORLD : ModDimensions.SYLVARIA_LEVEL;
-        ServerLevel destination = serverLevel.getServer().getLevel(destinationKey);
-        if (destination == null) {
+        ServerLevel destination = serverLevel.getServer()
+                .getLevel(inSylvaria ? Level.OVERWORLD : ModDimensions.SYLVARIA_LEVEL);
+        if (destination == null || !entity.canChangeDimensions(serverLevel, destination)) {
             return;
         }
+        if (entity instanceof Player player && !player.getAbilities().invulnerable) {
+            long now = serverLevel.getGameTime();
+            long[] wait = WAITING.computeIfAbsent(entity.getUUID(), id -> new long[]{now, 0});
+            if (wait[0] != now) {
+                wait[1] = now - wait[0] == 1 ? wait[1] + 1 : 0;
+                wait[0] = now;
+            }
+            if (wait[1] < SURVIVAL_DELAY_TICKS) {
+                return;
+            }
+            WAITING.remove(entity.getUUID());
+        }
 
-        // Кулдаун СРАЗУ, синхронно, до планирования отложенной задачи - иначе за оставшиеся
-        // тики этого же вызова entityInside успеет сработать ещё раз и запланирует телепорт
-        // повторно.
-        entity.setPortalCooldown();
-
-        // Если портал был честно зажжён в рамке - используем её реальный размер/ось,
-        // иначе (например, блок выдан командой без рамки) - разумные значения по умолчанию.
-        // Замеряем СЕЙЧАС (а не в отложенной задаче) - рамка гарантированно на месте именно
-        // в этот момент, пока игрок ещё стоит в портале.
         SylvariaPortalShape.Shape shape = SylvariaPortalShape.measureIgnited(serverLevel, pos);
-        Direction.Axis axis = shape != null ? shape.axis() : state.getValue(AXIS);
-        int width = shape != null ? shape.width() : 2;
-        int height = shape != null ? shape.height() : 3;
+        if (shape == null) {
+            return;
+        }
+        entity.setPortalCooldown();
+        // запоминаем портал-источник, чтобы на обратном пути не строить второй поверх него
+        PortalRegistrySavedData.get(serverLevel)
+                .add(shape.interior(), shape.axis(), shape.width(), shape.height());
 
         serverLevel.getServer().tell(new TickTask(serverLevel.getServer().getTickCount() + 1, () -> {
-            // Отложенная часть - строит портал на другой стороне и телепортирует. Сущность
-            // могла успеть покинуть мир/умереть за этот один тик - на всякий случай проверяем.
             if (!entity.isAlive() || entity.isRemoved()) {
                 return;
             }
-
-            SylvariaTeleporter.Destination dest = SylvariaTeleporter.resolve(destination, pos, axis, width, height);
-
-            DimensionTransition transition = new DimensionTransition(
-                    destination,
-                    new Vec3(dest.standPos().getX() + 0.5, dest.standPos().getY(), dest.standPos().getZ() + 0.5),
-                    Vec3.ZERO,
-                    entity.getYRot(),
-                    entity.getXRot(),
-                    false,
-                    DimensionTransition.DO_NOTHING
-            );
-
-            entity.changeDimension(transition);
+            Vec3 target = SylvariaTeleporter.resolve(destination, pos, shape.axis(), shape.width(), shape.height());
+            entity.changeDimension(new DimensionTransition(destination, target, Vec3.ZERO,
+                    entity.getYRot(), entity.getXRot(), false, DimensionTransition.PLAY_PORTAL_SOUND));
         }));
     }
 }

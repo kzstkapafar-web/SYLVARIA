@@ -35,74 +35,67 @@ public final class SylvariaPortalShape {
 
     /** bottomLeft - блок РАМКИ (не воздуха) в нижнем левом углу периметра. */
     public record Shape(BlockPos bottomLeft, Direction.Axis axis, int width, int height) {
+        /** Нижний левый блок проёма. */
+        public BlockPos interior() {
+            return bottomLeft.above().relative(sideOf(axis));
+        }
     }
 
     // ---------------------------------------------------------------- поджиг
 
-    /** Клик кремнём и огнивом по блоку рамки. Возвращает форму, если поджиг удался. */
+    /** Клик кремнём и огнивом по ЛЮБОМУ блоку рамки. */
     @Nullable
     public static Shape tryIgnite(Level level, BlockPos framePos) {
-        for (Direction.Axis axis : new Direction.Axis[]{Direction.Axis.X, Direction.Axis.Z}) {
-            Shape shape = scan(level, framePos, axis);
-            if (shape != null) {
-                fill(level, shape);
-                return shape;
+        for (Direction dir : Direction.values()) {
+            BlockPos inside = framePos.relative(dir);
+            if (!level.getBlockState(inside).isAir()) {
+                continue;
+            }
+            for (Direction.Axis axis : new Direction.Axis[]{Direction.Axis.X, Direction.Axis.Z}) {
+                Shape shape = scan(level, inside, axis);
+                if (shape != null) {
+                    fill(level, shape);
+                    return shape;
+                }
             }
         }
         return null;
     }
 
-    private static Shape scan(Level level, BlockPos clicked, Direction.Axis axis) {
-        if (!isFrame(level, clicked)) {
-            return null;
-        }
+    private static Shape scan(Level level, BlockPos inside, Direction.Axis axis) {
         Direction side = sideOf(axis);
 
-        // 1. Самый левый столбец рамки на этой высоте
-        BlockPos left = clicked;
-        int guard = 0;
-        while (isFrame(level, left.relative(side.getOpposite())) && guard++ < MAX_SIZE) {
-            left = left.relative(side.getOpposite());
+        // спускаемся и уходим влево, пока воздух
+        BlockPos start = inside;
+        for (int i = 0; i < MAX_SIZE && level.getBlockState(start.below()).isAir(); i++) {
+            start = start.below();
+        }
+        for (int i = 0; i < MAX_SIZE && level.getBlockState(start.relative(side.getOpposite())).isAir(); i++) {
+            start = start.relative(side.getOpposite());
         }
 
-        // 2. Нижний левый угол рамки
-        BlockPos corner = left;
-        guard = 0;
-        while (isFrame(level, corner.below()) && guard++ < MAX_SIZE) {
-            corner = corner.below();
-        }
-
-        // 3. Ширина внутреннего проёма
-        BlockPos innerBottomLeft = corner.above().relative(side);
         int width = 0;
-        while (width <= MAX_SIZE - 2 && level.getBlockState(innerBottomLeft.relative(side, width)).isAir()) {
+        while (width <= MAX_SIZE - 2 && level.getBlockState(start.relative(side, width)).isAir()) {
             width++;
         }
-        if (width < MIN_INTERIOR || width > MAX_SIZE - 2) {
-            return null;
-        }
-        if (!isFrame(level, innerBottomLeft.relative(side, width))) {
-            return null;
-        }
-
-        // 4. Высота внутреннего проёма
         int height = 0;
-        while (height <= MAX_SIZE - 2 && level.getBlockState(innerBottomLeft.above(height)).isAir()) {
+        while (height <= MAX_SIZE - 2 && level.getBlockState(start.above(height)).isAir()) {
             height++;
         }
-        if (height < MIN_INTERIOR || height > MAX_SIZE - 2) {
-            return null;
-        }
-        if (!isFrame(level, innerBottomLeft.above(height))) {
+        if (width < MIN_INTERIOR || width > MAX_SIZE - 2 || height < MIN_INTERIOR || height > MAX_SIZE - 2) {
             return null;
         }
 
-        // 5. Полная проверка периметра и того, что внутри только воздух
+        // периметр из рамки (углы не обязательны, как у портала в Нижний мир), внутри только воздух
         for (int w = -1; w <= width; w++) {
             for (int h = -1; h <= height; h++) {
-                boolean border = (w == -1 || w == width || h == -1 || h == height);
-                BlockPos p = innerBottomLeft.relative(side, w).above(h);
-                if (border) {
+                boolean borderW = w == -1 || w == width;
+                boolean borderH = h == -1 || h == height;
+                BlockPos p = start.relative(side, w).above(h);
+                if (borderW && borderH) {
+                    continue;
+                }
+                if (borderW || borderH) {
                     if (!isFrame(level, p)) {
                         return null;
                     }
@@ -112,7 +105,7 @@ public final class SylvariaPortalShape {
             }
         }
 
-        return new Shape(corner, axis, width, height);
+        return new Shape(start.below().relative(side.getOpposite()), axis, width, height);
     }
 
     private static void fill(Level level, Shape shape) {
@@ -123,7 +116,7 @@ public final class SylvariaPortalShape {
 
         for (int w = 0; w < shape.width(); w++) {
             for (int h = 0; h < shape.height(); h++) {
-                level.setBlockAndUpdate(innerBottomLeft.relative(side, w).above(h), portalState);
+                level.setBlock(innerBottomLeft.relative(side, w).above(h), portalState, 2 | 16);
             }
         }
         level.playSound(null, shape.bottomLeft(), SoundEvents.PORTAL_TRIGGER, SoundSource.BLOCKS, 1.0F, 1.0F);

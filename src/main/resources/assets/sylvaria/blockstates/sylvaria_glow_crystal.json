@@ -1,5 +1,7 @@
 {
   "variants": {
-    "": { "model": "sylvaria:block/sylvaria_glow_crystal" }
+    "": {
+      "model": "sylvaria:block/sylvaria_glow_crystal"
+    }
   }
 }

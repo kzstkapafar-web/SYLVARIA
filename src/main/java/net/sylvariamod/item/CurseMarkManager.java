@@ -43,6 +43,10 @@ public class CurseMarkManager {
         return true;
     }
 
+    public static void clear() {
+        markedUntil.clear();
+    }
+
     @SubscribeEvent
     public static void onLivingHurt(LivingHurtEvent event) {
         if (isMarked(event.getEntity())) {

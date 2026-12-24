@@ -38,18 +38,10 @@ public class BloodMoonSkyRenderer {
     private static final ResourceLocation MOON_TEXTURE =
             ResourceLocation.fromNamespaceAndPath(SylvariaMod.MODID, "textures/gui/blood_moon.png");
 
-    private static final float MOON_SIZE = 24.0F;
+    private static final float MOON_SIZE = 32.0F;
     private static final float MOON_DISTANCE = 100.0F;
 
-    // Диск, перекрывающий ванильную луну - чуть ближе к камере и крупнее самой луны.
-    private static final float OCCLUDER_SIZE = 34.0F;
-    private static final float OCCLUDER_DISTANCE = 95.0F;
-    private static final float OCCLUDER_R = 0.02F;
-    private static final float OCCLUDER_G = 0.01F;
-    private static final float OCCLUDER_B = 0.04F;
-
-    // Полупрозрачный "скайбокс" покраснения неба - большой куб без дна вокруг камеры.
-    private static final float SKY_TINT_RADIUS = 300.0F;
+    private static final float SKY_TINT_RADIUS = 60.0F;
     private static final float SKY_TINT_R = 0.35F;
     private static final float SKY_TINT_G = 0.02F;
     private static final float SKY_TINT_B = 0.02F;
@@ -66,33 +58,11 @@ public class BloodMoonSkyRenderer {
         if (mc.level == null) return;
         if (mc.level.dimension() != net.sylvariamod.dimension.ModDimensions.SYLVARIA_LEVEL) return;
 
-        renderMoonOccluder(event, mc);
         renderSkyTint(event, mc);
         renderBloodMoon(event, mc);
     }
 
     /** Перекрывает ванильную луну тёмным диском - см. пояснение в комментарии класса. */
-    private static void renderMoonOccluder(RenderLevelStageEvent event, Minecraft mc) {
-        Matrix4f matrix = new Matrix4f(event.getPoseStack());
-        matrix.rotateY((float) Math.toRadians(-90.0F));
-        matrix.rotateX((float) Math.toRadians(mc.level.getTimeOfDay(event.getPartialTick()) * 360.0F));
-
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        RenderSystem.disableBlend();
-        RenderSystem.disableDepthTest();
-
-        float s = OCCLUDER_SIZE;
-        BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        buffer.addVertex(matrix, -s, OCCLUDER_DISTANCE, -s).setColor(OCCLUDER_R, OCCLUDER_G, OCCLUDER_B, 1.0F);
-        buffer.addVertex(matrix, s, OCCLUDER_DISTANCE, -s).setColor(OCCLUDER_R, OCCLUDER_G, OCCLUDER_B, 1.0F);
-        buffer.addVertex(matrix, s, OCCLUDER_DISTANCE, s).setColor(OCCLUDER_R, OCCLUDER_G, OCCLUDER_B, 1.0F);
-        buffer.addVertex(matrix, -s, OCCLUDER_DISTANCE, s).setColor(OCCLUDER_R, OCCLUDER_G, OCCLUDER_B, 1.0F);
-        BufferUploader.drawWithShader(buffer.buildOrThrow());
-
-        RenderSystem.enableDepthTest();
-    }
-
-    /** Покраснение неба - зависит от той же intensity, что и туман/проклятие у алтаря, с пульсацией. */
     private static void renderSkyTint(RenderLevelStageEvent event, Minecraft mc) {
         float intensity = ClientDeathZoneState.getDisplayIntensity();
         if (intensity <= 0.001F) return;
@@ -144,17 +114,21 @@ public class BloodMoonSkyRenderer {
 
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
         RenderSystem.setShaderTexture(0, MOON_TEXTURE);
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        RenderSystem.disableCull();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.depthMask(false);
 
         BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        buffer.addVertex(matrix, -MOON_SIZE, MOON_DISTANCE, -MOON_SIZE).setUv(0.0F, 0.0F);
-        buffer.addVertex(matrix, MOON_SIZE, MOON_DISTANCE, -MOON_SIZE).setUv(1.0F, 0.0F);
-        buffer.addVertex(matrix, MOON_SIZE, MOON_DISTANCE, MOON_SIZE).setUv(1.0F, 1.0F);
-        buffer.addVertex(matrix, -MOON_SIZE, MOON_DISTANCE, MOON_SIZE).setUv(0.0F, 1.0F);
+        // та же сторона неба, что и у ванильной луны (-Y в повёрнутой системе)
+        buffer.addVertex(matrix, -MOON_SIZE, -MOON_DISTANCE, MOON_SIZE).setUv(0.0F, 1.0F);
+        buffer.addVertex(matrix, MOON_SIZE, -MOON_DISTANCE, MOON_SIZE).setUv(1.0F, 1.0F);
+        buffer.addVertex(matrix, MOON_SIZE, -MOON_DISTANCE, -MOON_SIZE).setUv(1.0F, 0.0F);
+        buffer.addVertex(matrix, -MOON_SIZE, -MOON_DISTANCE, -MOON_SIZE).setUv(0.0F, 0.0F);
         BufferUploader.drawWithShader(buffer.buildOrThrow());
 
+        RenderSystem.enableCull();
         RenderSystem.depthMask(true);
         RenderSystem.disableBlend();
     }

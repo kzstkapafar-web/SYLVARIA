@@ -14,7 +14,7 @@ import net.minecraft.util.Mth;
  * направление, а не летит по прямой и не жмётся к одной высоте), в отличие от прошлой
  * версии, которая стелилась туманом у земли. Насыщенный фиолетовый в цвет листвы/травы
  * биома (grass_color #7A4BC4). Спавнится по всему биому на разной высоте (см.
- * SylvariaHazeSpawner), и погуще вокруг светящихся грибов (SylvariaGlowMushroomBlock#animateTick).
+ * SylvariaHazeSpawner), и погуще вокруг светящихся грибов (SylvariaFloraBlock#animateTick).
  */
 public class SylvariaHazeParticle extends TextureSheetParticle {
 

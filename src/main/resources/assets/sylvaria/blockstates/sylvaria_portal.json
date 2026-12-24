@@ -1,6 +1,10 @@
 {
   "variants": {
-    "axis=x": { "model": "sylvaria:block/sylvaria_portal" },
-    "axis=z": { "model": "sylvaria:block/sylvaria_portal", "y": 90 }
+    "axis=x": {
+      "model": "sylvaria:block/sylvaria_portal_ns"
+    },
+    "axis=z": {
+      "model": "sylvaria:block/sylvaria_portal_ew"
+    }
   }
 }

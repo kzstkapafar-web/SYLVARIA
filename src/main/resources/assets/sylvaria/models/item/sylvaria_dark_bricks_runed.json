@@ -1,1 +1,3 @@
-{ "parent": "sylvaria:block/sylvaria_dark_bricks_runed" }
+{
+  "parent": "sylvaria:block/sylvaria_dark_bricks_runed"
+}

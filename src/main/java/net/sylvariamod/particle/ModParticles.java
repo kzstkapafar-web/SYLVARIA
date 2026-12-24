@@ -10,7 +10,7 @@ import net.sylvariamod.SylvariaMod;
 /**
  * Лёгкая фиолетовая дымка в стиле Сильварии - фоновый амбиент по всему биому
  * (см. worldgen/biome/sylvaria_forest.json -> effects.particle) и погуще вокруг
- * светящихся грибов (см. SylvariaGlowMushroomBlock#animateTick).
+ * светящихся грибов (см. SylvariaFloraBlock#animateTick).
  */
 public class ModParticles {
     public static final DeferredRegister<ParticleType<?>> PARTICLE_TYPES =

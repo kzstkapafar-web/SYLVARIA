@@ -24,11 +24,12 @@ public enum CurseLevel {
         this.strength = strength;
     }
 
-    public static CurseLevel getLevelFor(int ticksInZone) {
+    /** exposed = false: игрок вообще не под проклятием (MILD тоже имеет порог 0). */
+    public static CurseLevel getLevelFor(int ticksInZone, boolean exposed) {
         CurseLevel result = NONE;
+        if (!exposed) return result;
         for (CurseLevel level : values()) {
-            if (level == NONE) continue;
-            if (ticksInZone >= level.ticksInZoneThreshold) {
+            if (level != NONE && ticksInZone >= level.ticksInZoneThreshold) {
                 result = level;
             }
         }

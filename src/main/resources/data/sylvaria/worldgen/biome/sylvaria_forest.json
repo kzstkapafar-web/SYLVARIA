@@ -3,12 +3,12 @@
   "downfall": 0.8,
   "has_precipitation": true,
   "effects": {
-    "sky_color": 1774400,
-    "fog_color": 2366266,
-    "water_color": 2046797,
-    "water_fog_color": 858916,
-    "grass_color": 8014788,
-    "foliage_color": 5979806,
+    "sky_color": 2759772,
+    "fog_color": 3877483,
+    "water_color": 2781136,
+    "water_fog_color": 726320,
+    "grass_color": 2785895,
+    "foliage_color": 6961832,
     "mood_sound": {
       "sound": "minecraft:ambient.cave",
       "tick_delay": 6000,
@@ -16,9 +16,9 @@
       "offset": 2.0
     },
     "music": {
-      "sound": "minecraft:music.overworld.forest",
-      "min_delay": 12000,
-      "max_delay": 24000,
+      "sound": "minecraft:music.overworld.lush_caves",
+      "min_delay": 6000,
+      "max_delay": 18000,
       "replace_current_music": false
     }
   },
@@ -34,7 +34,9 @@
     [],
     [],
     [],
-    [],
+    [
+      "sylvaria:grand_temple"
+    ],
     [],
     [
       "minecraft:ore_dirt",
@@ -51,34 +53,23 @@
       "minecraft:ore_copper"
     ],
     [
-      "sylvaria:sylvaria_glow_crystal_cave_single",
-      "sylvaria:sylvaria_glow_crystal_cave_cluster",
-      "sylvaria:sylvaria_glow_crystal_cave_patch"
+      "sylvaria:cave_crystals",
+      "sylvaria:cave_mushrooms"
     ],
     [
       "minecraft:spring_water"
     ],
     [
-      "sylvaria:sylvaria_tree",
+      "sylvaria:giant_tree_forest",
+      "sylvaria:giant_mushroom_forest",
+      "sylvaria:crystal_spire_rare",
+      "sylvaria:trees_forest",
+      "sylvaria:fallen_log",
       "minecraft:patch_grass_forest",
-      "minecraft:brown_mushroom_normal",
-      "minecraft:red_mushroom_normal",
-      "sylvaria:sylvaria_glow_mushroom_single",
-      "sylvaria:sylvaria_glow_mushroom_cluster",
-      "sylvaria:sylvaria_glow_mushroom_patch",
-      "sylvaria:sylvaria_glow_crystal_single",
-      "sylvaria:sylvaria_glow_crystal_cluster",
-      "sylvaria:sylvaria_glow_crystal_patch",
-      "sylvaria:sylvaria_flower_scatter",
-      "sylvaria:sylvaria_flower_alley",
-      "sylvaria:sylvaria_flower_meadow_star",
-      "sylvaria:sylvaria_flower_meadow_bell",
-      "sylvaria:sylvaria_flower_meadow_spiky",
-      "sylvaria:sylvaria_flower_meadow_cluster",
-      "sylvaria:sylvaria_flower_meadow_star_bell",
-      "sylvaria:sylvaria_flower_meadow_spiky_cluster",
-      "sylvaria:sylvaria_glow_pod_hanging",
-      "sylvaria:sylvaria_grand_temple"
+      "sylvaria:mushroom_patch",
+      "sylvaria:flower_meadow",
+      "sylvaria:flower_alley",
+      "sylvaria:hanging_pod"
     ],
     [
       "minecraft:freeze_top_layer"
@@ -88,19 +79,19 @@
     "monster": [
       {
         "type": "minecraft:spider",
-        "weight": 60,
-        "minCount": 2,
-        "maxCount": 4
+        "weight": 50,
+        "minCount": 1,
+        "maxCount": 3
       },
       {
         "type": "minecraft:zombie",
-        "weight": 60,
+        "weight": 50,
         "minCount": 2,
         "maxCount": 4
       },
       {
         "type": "minecraft:skeleton",
-        "weight": 60,
+        "weight": 50,
         "minCount": 2,
         "maxCount": 4
       }
@@ -114,9 +105,21 @@
       },
       {
         "type": "minecraft:wolf",
-        "weight": 5,
+        "weight": 4,
         "minCount": 2,
         "maxCount": 4
+      },
+      {
+        "type": "minecraft:fox",
+        "weight": 6,
+        "minCount": 2,
+        "maxCount": 3
+      },
+      {
+        "type": "minecraft:rabbit",
+        "weight": 6,
+        "minCount": 2,
+        "maxCount": 3
       }
     ],
     "ambient": [
@@ -128,7 +131,14 @@
       }
     ],
     "axolotls": [],
-    "underground_water_creature": [],
+    "underground_water_creature": [
+      {
+        "type": "minecraft:glow_squid",
+        "weight": 10,
+        "minCount": 2,
+        "maxCount": 4
+      }
+    ],
     "water_creature": [],
     "water_ambient": [],
     "misc": []

@@ -2,7 +2,6 @@ package net.sylvariamod.item;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -31,7 +30,9 @@ public class ModCreativeTab {
                     .displayItems((parameters, output) -> {
                         // Блоки
                         for (RegistryObject<net.minecraft.world.level.block.Block> block : ModBlocks.BLOCKS.getEntries()) {
-                            output.accept(block.get());
+                            if (block.get() != ModBlocks.SYLVARIA_PORTAL.get()) {
+                                output.accept(block.get());
+                            }
                         }
                         // Самостоятельные предметы (не блок-итемы - те уже попадают через блоки выше)
                         output.accept(ModItems.SYLVARIA_CURSED_SHARD.get());

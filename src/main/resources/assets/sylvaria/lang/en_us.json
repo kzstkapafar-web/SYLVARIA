@@ -32,5 +32,18 @@
   "gui.sylvaria.cursed_book.page4": "WHY IT WAS HIDDEN\n\nThe temple's keepers soon understood: the shard cannot be destroyed, only tamed in part. Too much power, and it consumes its bearer. Too little time near the altar, and the power fades, leaving only a curse behind. So the shard was sealed in a distant chamber, away from prying eyes - though its bond to the altar could never truly be severed.",
   "gui.sylvaria.cursed_book.page5": "THE PRICE OF ITS USE\n\nWhoever draws on the shard's power pays a price: the body weakens where the mind sharpens. And one who lingers too long in the altar's shadow feels the curse sink deeper - first a heaviness in the legs, then the true weight of darkness upon the flesh. The old tales whisper: when a curse reaches its limit, the sky itself answers - the moon turns to blood, and the forest falls silent.",
   "gui.sylvaria.cursed_book.page6": "RIDDLES OF THE ALTAR\n\nAsk yourself: why does the altar not consume all who approach? Why do some beasts fall dead at its feet, while others go unnoticed? The answer is simple, and terrible: the altar does not punish at random. It chooses. And the one who carries the shard close to its heart is not punished at all - they are spared.",
-  "gui.sylvaria.cursed_book.page7": "WHAT BINDS IT ALL\n\nThe temple, the altar, the shard, and this very book are not separate things, but pieces of one mechanism that has turned for centuries. The altar is the heart. The shard is its echo in a stranger's hand. The curse is the price of coming near. And the blood moon is the final warning to those who have gone too far. If you are reading these words - you are already part of this story."
+  "gui.sylvaria.cursed_book.page7": "WHAT BINDS IT ALL\n\nThe temple, the altar, the shard, and this very book are not separate things, but pieces of one mechanism that has turned for centuries. The altar is the heart. The shard is its echo in a stranger's hand. The curse is the price of coming near. And the blood moon is the final warning to those who have gone too far. If you are reading these words - you are already part of this story.",
+  "curse.sylvaria.level1": "The altar notices you",
+  "curse.sylvaria.level2": "Your legs grow heavy",
+  "curse.sylvaria.level3": "The curse consumes you",
+  "block.sylvaria.sylvaria_grass_block": "Sylvaria Moss Turf",
+  "block.sylvaria.sylvaria_soil": "Sylvaria Soil",
+  "block.sylvaria.sylvaria_sapling": "Sylvaria Sapling",
+  "block.sylvaria.sylvaria_mushroom_cap": "Giant Glowcap",
+  "block.sylvaria.sylvaria_mushroom_stem": "Giant Glowcap Stem",
+  "block.sylvaria.sylvaria_crystal_block": "Glow Crystal Block",
+  "biome.sylvaria.sylvaria_forest": "Sylvaria Forest",
+  "biome.sylvaria.sylvaria_mushroom_grove": "Glowcap Grove",
+  "biome.sylvaria.sylvaria_crystal_highlands": "Crystal Highlands",
+  "biome.sylvaria.sylvaria_dead_grove": "Withered Grove"
 }

@@ -1,5 +1,7 @@
 {
   "variants": {
-    "": { "model": "sylvaria:block/portal_frame" }
+    "": {
+      "model": "sylvaria:block/portal_frame"
+    }
   }
 }

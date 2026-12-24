@@ -6,7 +6,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -94,13 +95,13 @@ public class SylvariaCursedShardItem extends Item {
         float emptiness = 1.0F - (chargesLeft / (float) MAX_CHARGES);
         float damage = BASE_DAMAGE + emptiness * LOW_CHARGE_DAMAGE_BONUS;
 
-        List<Monster> nearby = level.getEntitiesOfClass(Monster.class,
-                player.getBoundingBox().inflate(SCREAM_RADIUS));
+        List<Mob> nearby = level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(SCREAM_RADIUS),
+                mob -> mob instanceof Enemy && mob.distanceToSqr(player) <= SCREAM_RADIUS * SCREAM_RADIUS);
 
-        DamageSource screamDamage = level.damageSources().magic();
+        DamageSource screamDamage = level.damageSources().indirectMagic(player, player);
         int hits = 0;
 
-        for (Monster monster : nearby) {
+        for (Mob monster : nearby) {
             // Радиальное отбрасывание - вектор от игрока к цели, собственный расчёт.
             double dx = monster.getX() - player.getX();
             double dz = monster.getZ() - player.getZ();
@@ -118,6 +119,7 @@ public class SylvariaCursedShardItem extends Item {
 
         // Цена - расход сытости, а не готовый дебафф.
         player.causeFoodExhaustion(4.0F);
+        player.getCooldowns().addCooldown(this, 60);
 
         level.playSound(null, player.blockPosition(), SoundEvents.WARDEN_HEARTBEAT,
                 SoundSource.PLAYERS, 0.5F, 1.4F + emptiness * 0.4F);

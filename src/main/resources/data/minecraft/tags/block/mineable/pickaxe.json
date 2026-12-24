@@ -1,6 +1,13 @@
 {
   "replace": false,
   "values": [
-    "sylvaria:portal_frame"
+    "sylvaria:portal_frame",
+    "sylvaria:sylvaria_altar",
+    "sylvaria:sylvaria_dark_bricks",
+    "sylvaria:sylvaria_dark_bricks_runed",
+    "sylvaria:sylvaria_temple_pillar",
+    "sylvaria:sylvaria_temple_stone_cracked",
+    "sylvaria:sylvaria_rune_floor",
+    "sylvaria:sylvaria_crystal_block"
   ]
 }

@@ -12,7 +12,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * зоны" - здесь это означает достижение максимального уровня проклятия (CurseLevel.SEVERE)
  * хотя бы одним игроком в измерении. Состояние хранится по измерению (ResourceKey<Level>),
  * в памяти сервера - как и проклятие, это временное событие, персистить между рестартами
- * сервера смысла нет (аналогичное упрощение описано в PlayerCurseState).
+ * сервера смысла нет (аналогичное упрощение действует для проклятия).
  *
  * DeathZoneManager вызывает reportSevereCurse()/tick() каждый серверный тик; здесь только
  * чистая логика состояния, без сети - рассылкой пакетов занимается сам DeathZoneManager,
@@ -28,14 +28,14 @@ public final class BloodMoonManager {
     private BloodMoonManager() {
     }
 
-    public static boolean tick(ResourceKey<Level> dimension, boolean severeCursePresent) {
+    public static boolean tick(ResourceKey<Level> dimension, boolean severeCursePresent, int elapsedTicks) {
         State state = STATES.computeIfAbsent(dimension, k -> new State());
 
         if (severeCursePresent) {
             state.active = true;
             state.remainingLinger = LINGER_TICKS;
         } else if (state.active) {
-            state.remainingLinger--;
+            state.remainingLinger -= elapsedTicks;
             if (state.remainingLinger <= 0) {
                 state.active = false;
             }
@@ -46,6 +46,10 @@ public final class BloodMoonManager {
     public static boolean isActive(ResourceKey<Level> dimension) {
         State state = STATES.get(dimension);
         return state != null && state.active;
+    }
+
+    public static void clear() {
+        STATES.clear();
     }
 
     private static class State {

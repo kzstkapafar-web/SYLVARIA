@@ -1,546 +1,155 @@
 {
-  "credit": "Sylvaria mod - standalone big glow mushroom (split from paired model)",
-  "ambientocclusion": false,
   "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
   "textures": {
-    "particle": "sylvaria:block/sylvaria_glow_mushroom",
-    "cross": "sylvaria:block/sylvaria_glow_mushroom"
+    "cap": "sylvaria:block/sylvaria_mushroom_cap",
+    "capglow": "sylvaria:block/sylvaria_mushroom_cap_glow",
+    "gills": "sylvaria:block/sylvaria_mushroom_gills",
+    "stem": "sylvaria:block/sylvaria_mushroom_stem",
+    "particle": "sylvaria:block/sylvaria_mushroom_cap"
   },
   "elements": [
     {
-      "name": "big_stem",
       "from": [
-        6.5,
+        7,
         0,
-        6.5
+        7
       ],
       "to": [
-        9.5,
-        8,
-        9.5
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            5.875,
-            4.125,
-            6.625,
-            6.125
-          ],
-          "texture": "#cross",
-          "tintindex": 1
-        },
-        "south": {
-          "uv": [
-            5.875,
-            4.125,
-            6.625,
-            6.125
-          ],
-          "texture": "#cross",
-          "tintindex": 1
-        },
-        "east": {
-          "uv": [
-            5.875,
-            4.125,
-            6.625,
-            6.125
-          ],
-          "texture": "#cross",
-          "tintindex": 1
-        },
-        "west": {
-          "uv": [
-            5.875,
-            4.125,
-            6.625,
-            6.125
-          ],
-          "texture": "#cross",
-          "tintindex": 1
-        },
-        "down": {
-          "uv": [
-            5.875,
-            4.125,
-            6.625,
-            6.125
-          ],
-          "texture": "#cross",
-          "tintindex": 1
-        }
-      }
-    },
-    {
-      "name": "big_cap_0",
-      "from": [
-        1,
-        8,
-        1
-      ],
-      "to": [
-        15,
         9,
-        15
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            2.5,
-            7.375,
-            6.0,
-            7.625
-          ],
-          "texture": "#cross"
-        },
-        "south": {
-          "uv": [
-            2.5,
-            7.375,
-            6.0,
-            7.625
-          ],
-          "texture": "#cross"
-        },
-        "east": {
-          "uv": [
-            2.5,
-            7.375,
-            6.0,
-            7.625
-          ],
-          "texture": "#cross"
-        },
-        "west": {
-          "uv": [
-            2.5,
-            7.375,
-            6.0,
-            7.625
-          ],
-          "texture": "#cross"
-        },
-        "down": {
-          "uv": [
-            8.125,
-            0.125,
-            11.625,
-            3.625
-          ],
-          "texture": "#cross"
-        }
-      }
-    },
-    {
-      "name": "big_cap_1",
-      "from": [
-        1,
-        9,
-        1
-      ],
-      "to": [
-        15,
         10,
-        15
+        9
       ],
       "faces": {
         "north": {
-          "uv": [
-            6.25,
-            7.375,
-            9.75,
-            7.625
-          ],
-          "texture": "#cross"
+          "texture": "#stem"
         },
         "south": {
-          "uv": [
-            6.25,
-            7.375,
-            9.75,
-            7.625
-          ],
-          "texture": "#cross"
+          "texture": "#stem"
         },
         "east": {
-          "uv": [
-            6.25,
-            7.375,
-            9.75,
-            7.625
-          ],
-          "texture": "#cross"
+          "texture": "#stem"
         },
         "west": {
-          "uv": [
-            6.25,
-            7.375,
-            9.75,
-            7.625
-          ],
-          "texture": "#cross"
+          "texture": "#stem"
         }
       }
     },
     {
-      "name": "big_cap_2",
-      "from": [
-        0.5,
-        10,
-        0.5
-      ],
-      "to": [
-        15.5,
-        11,
-        15.5
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            10.0,
-            7.375,
-            13.75,
-            7.625
-          ],
-          "texture": "#cross"
-        },
-        "south": {
-          "uv": [
-            10.0,
-            7.375,
-            13.75,
-            7.625
-          ],
-          "texture": "#cross"
-        },
-        "east": {
-          "uv": [
-            10.0,
-            7.375,
-            13.75,
-            7.625
-          ],
-          "texture": "#cross"
-        },
-        "west": {
-          "uv": [
-            10.0,
-            7.375,
-            13.75,
-            7.625
-          ],
-          "texture": "#cross"
-        },
-        "down": {
-          "uv": [
-            0.125,
-            0.125,
-            3.875,
-            3.875
-          ],
-          "texture": "#cross"
-        }
-      }
-    },
-    {
-      "name": "big_cap_3",
-      "from": [
-        0.5,
-        11,
-        0.5
-      ],
-      "to": [
-        15.5,
-        12,
-        15.5
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            0.125,
-            8.125,
-            3.875,
-            8.375
-          ],
-          "texture": "#cross"
-        },
-        "south": {
-          "uv": [
-            0.125,
-            8.125,
-            3.875,
-            8.375
-          ],
-          "texture": "#cross"
-        },
-        "east": {
-          "uv": [
-            0.125,
-            8.125,
-            3.875,
-            8.375
-          ],
-          "texture": "#cross"
-        },
-        "west": {
-          "uv": [
-            0.125,
-            8.125,
-            3.875,
-            8.375
-          ],
-          "texture": "#cross"
-        },
-        "up": {
-          "uv": [
-            4.125,
-            0.125,
-            7.875,
-            3.875
-          ],
-          "texture": "#cross"
-        }
-      }
-    },
-    {
-      "name": "big_cap_4",
-      "from": [
-        1,
-        12,
-        1
-      ],
-      "to": [
-        15,
-        13,
-        15
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            4.125,
-            8.125,
-            7.625,
-            8.375
-          ],
-          "texture": "#cross"
-        },
-        "south": {
-          "uv": [
-            4.125,
-            8.125,
-            7.625,
-            8.375
-          ],
-          "texture": "#cross"
-        },
-        "east": {
-          "uv": [
-            4.125,
-            8.125,
-            7.625,
-            8.375
-          ],
-          "texture": "#cross"
-        },
-        "west": {
-          "uv": [
-            4.125,
-            8.125,
-            7.625,
-            8.375
-          ],
-          "texture": "#cross"
-        },
-        "up": {
-          "uv": [
-            11.875,
-            0.125,
-            15.375,
-            3.625
-          ],
-          "texture": "#cross"
-        }
-      }
-    },
-    {
-      "name": "big_cap_5",
       "from": [
         2,
-        13,
+        10,
         2
       ],
       "to": [
         14,
-        14,
+        15,
         14
       ],
       "faces": {
         "north": {
-          "uv": [
-            7.875,
-            8.125,
-            10.875,
-            8.375
-          ],
-          "texture": "#cross"
+          "texture": "#cap"
         },
         "south": {
-          "uv": [
-            7.875,
-            8.125,
-            10.875,
-            8.375
-          ],
-          "texture": "#cross"
+          "texture": "#cap"
         },
         "east": {
-          "uv": [
-            7.875,
-            8.125,
-            10.875,
-            8.375
-          ],
-          "texture": "#cross"
+          "texture": "#cap"
         },
         "west": {
-          "uv": [
-            7.875,
-            8.125,
-            10.875,
-            8.375
-          ],
-          "texture": "#cross"
+          "texture": "#cap"
         },
         "up": {
-          "uv": [
-            0.125,
-            4.125,
-            3.125,
-            7.125
-          ],
-          "texture": "#cross"
+          "texture": "#cap"
         }
       }
     },
     {
-      "name": "big_cap_6",
       "from": [
-        3.5,
+        2,
+        10,
+        2
+      ],
+      "to": [
         14,
-        3.5
+        10.02,
+        14
+      ],
+      "faces": {
+        "down": {
+          "texture": "#gills"
+        }
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      }
+    },
+    {
+      "from": [
+        3,
+        15,
+        3
       ],
       "to": [
-        12.5,
-        15,
-        12.5
+        13,
+        16.5,
+        13
       ],
       "faces": {
         "north": {
-          "uv": [
-            11.125,
-            8.125,
-            13.375,
-            8.375
-          ],
-          "texture": "#cross"
+          "texture": "#cap"
         },
         "south": {
-          "uv": [
-            11.125,
-            8.125,
-            13.375,
-            8.375
-          ],
-          "texture": "#cross"
+          "texture": "#cap"
         },
         "east": {
-          "uv": [
-            11.125,
-            8.125,
-            13.375,
-            8.375
-          ],
-          "texture": "#cross"
+          "texture": "#cap"
         },
         "west": {
-          "uv": [
-            11.125,
-            8.125,
-            13.375,
-            8.375
-          ],
-          "texture": "#cross"
+          "texture": "#cap"
         },
         "up": {
-          "uv": [
-            3.375,
-            4.125,
-            5.625,
-            6.375
-          ],
-          "texture": "#cross"
+          "texture": "#cap"
         }
       }
     },
     {
-      "name": "big_cap_7",
       "from": [
-        5.5,
-        15,
-        5.5
+        1.98,
+        10,
+        1.98
       ],
       "to": [
-        10.5,
-        16,
-        10.5
+        14.02,
+        15.02,
+        14.02
       ],
       "faces": {
         "north": {
-          "uv": [
-            13.625,
-            8.125,
-            14.875,
-            8.375
-          ],
-          "texture": "#cross"
+          "texture": "#capglow"
         },
         "south": {
-          "uv": [
-            13.625,
-            8.125,
-            14.875,
-            8.375
-          ],
-          "texture": "#cross"
+          "texture": "#capglow"
         },
         "east": {
-          "uv": [
-            13.625,
-            8.125,
-            14.875,
-            8.375
-          ],
-          "texture": "#cross"
+          "texture": "#capglow"
         },
         "west": {
-          "uv": [
-            13.625,
-            8.125,
-            14.875,
-            8.375
-          ],
-          "texture": "#cross"
+          "texture": "#capglow"
         },
         "up": {
-          "uv": [
-            10.375,
-            4.125,
-            11.625,
-            5.375
-          ],
-          "texture": "#cross"
+          "texture": "#capglow"
         }
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
       }
     }
   ]

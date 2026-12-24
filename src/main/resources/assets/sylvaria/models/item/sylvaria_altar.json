@@ -1,1 +1,3 @@
-{ "parent": "sylvaria:block/sylvaria_altar" }
+{
+  "parent": "sylvaria:block/sylvaria_altar"
+}

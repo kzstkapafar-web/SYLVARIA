@@ -1,5 +1,7 @@
 {
   "variants": {
-    "": { "model": "sylvaria:block/sylvaria_glow_mushroom_big" }
+    "": {
+      "model": "sylvaria:block/sylvaria_glow_mushroom_big"
+    }
   }
 }
