@@ -1,9 +1,0 @@
-{
-  "feature": "sylvaria:sylvaria_flower_meadow_spiky_cluster",
-  "placement": [
-    { "type": "minecraft:rarity_filter", "chance": 26 },
-    { "type": "minecraft:in_square" },
-    { "type": "minecraft:heightmap", "heightmap": "WORLD_SURFACE_WG" },
-    { "type": "minecraft:biome" }
-  ]
-}

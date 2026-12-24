@@ -1,9 +1,0 @@
-{
-  "feature": "sylvaria:sylvaria_flower_alley",
-  "placement": [
-    { "type": "minecraft:rarity_filter", "chance": 55 },
-    { "type": "minecraft:in_square" },
-    { "type": "minecraft:heightmap", "heightmap": "WORLD_SURFACE_WG" },
-    { "type": "minecraft:biome" }
-  ]
-}

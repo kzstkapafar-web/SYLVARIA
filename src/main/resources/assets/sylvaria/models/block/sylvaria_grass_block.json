@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/cube_bottom_top",
-  "textures": {
-    "top": "sylvaria:block/sylvaria_grass_top",
-    "side": "sylvaria:block/sylvaria_grass_side",
-    "bottom": "sylvaria:block/sylvaria_soil"
-  }
-}
