@@ -10,11 +10,12 @@ Sylvaria, в которое можно попасть через древний 
 
 ## Инструменты
 
-Ресурсы генерируются скриптами из `tools/` (нужны Python и Pillow):
+Ресурсы генерируются скриптами из `tools/` (нужны Python, numpy и Pillow):
 
 ```
 python3 tools/textures.py    # текстуры
-python3 tools/resources.py   # модели, лут, теги, локализация
+python3 tools/models.py      # модели и блокстейты
+python3 tools/resources.py   # лут, теги, локализация
 python3 tools/worldgen.py    # измерение, биомы, фичи
 python3 tools/validate.py    # проверка связности
 ```
