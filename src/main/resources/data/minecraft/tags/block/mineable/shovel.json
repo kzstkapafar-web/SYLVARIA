@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "sylvaria:sylvaria_grass_block",
+    "sylvaria:sylvaria_grass_slab",
+    "sylvaria:sylvaria_soil",
+    "sylvaria:sylvaria_ash",
+    "sylvaria:sylvaria_mire"
+  ]
+}
