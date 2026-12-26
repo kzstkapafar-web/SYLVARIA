@@ -51,7 +51,7 @@ public class SylvariaMistParticle extends TextureSheetParticle {
         this.targetAlpha = MAX_ALPHA * (0.6F + this.random.nextFloat() * 0.4F);
         this.alpha = 0.0F;
 
-        this.pickSprite(spriteSet); // один из четырёх клубов на всю жизнь частицы
+        this.pickSprite(sprites); // один из четырёх клубов на всю жизнь частицы
     }
 
     @Override
