@@ -18,6 +18,7 @@ python3 tools/models.py      # модели и блокстейты
 python3 tools/resources.py   # лут, теги, локализация
 python3 tools/worldgen.py    # измерение, биомы, фичи
 python3 tools/validate.py    # проверка связности
+python3 tools/scene/scene.py # 3D-снимки биомов (JDK, moderngl, клон misode/mcmeta *-assets)
 ```
 
 Скрипты перезаписывают свои файлы, поэтому правки вносите в скрипт, а не в JSON.

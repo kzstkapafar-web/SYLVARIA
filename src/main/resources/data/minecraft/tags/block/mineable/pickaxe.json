@@ -1,0 +1,20 @@
+{
+  "replace": false,
+  "values": [
+    "sylvaria:portal_frame",
+    "sylvaria:sylvaria_moonstone",
+    "sylvaria:sylvaria_mossy_moonstone",
+    "sylvaria:sylvaria_altar",
+    "sylvaria:sylvaria_dark_bricks",
+    "sylvaria:sylvaria_dark_bricks_runed",
+    "sylvaria:sylvaria_temple_pillar",
+    "sylvaria:sylvaria_temple_stone_cracked",
+    "sylvaria:sylvaria_rune_floor",
+    "sylvaria:sylvaria_crystal_block",
+    "sylvaria:sylvaria_moonstone_slab",
+    "sylvaria:sylvaria_moonstone_stairs",
+    "sylvaria:sylvaria_moonstone_wall",
+    "sylvaria:sylvaria_crystal_spike",
+    "sylvaria:sylvaria_violet_spike"
+  ]
+}
