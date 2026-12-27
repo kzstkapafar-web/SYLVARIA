@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " g ",
+    "m m",
+    " m "
+  ],
+  "key": {
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "m": {
+      "item": "sylvaria:moonsilver_ingot"
+    }
+  },
+  "result": {
+    "id": "sylvaria:moon_charm",
+    "count": 1
+  }
+}

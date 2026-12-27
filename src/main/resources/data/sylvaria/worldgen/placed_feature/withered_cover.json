@@ -1,0 +1,8 @@
+{
+  "feature": "sylvaria:withered_cover",
+  "placement": [
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

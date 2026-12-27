@@ -1,0 +1,8 @@
+{
+  "feature": "sylvaria:marsh_cover",
+  "placement": [
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

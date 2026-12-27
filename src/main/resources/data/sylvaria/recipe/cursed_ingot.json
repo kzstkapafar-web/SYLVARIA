@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "sylvaria:umbrite_ingot"
+    },
+    {
+      "item": "sylvaria:sanguine_crystal"
+    },
+    {
+      "item": "sylvaria:sanguine_crystal"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    }
+  ],
+  "result": {
+    "id": "sylvaria:cursed_ingot",
+    "count": 1
+  }
+}
