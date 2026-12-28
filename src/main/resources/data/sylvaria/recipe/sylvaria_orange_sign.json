@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "###",
+    "###",
+    " s "
+  ],
+  "key": {
+    "#": {
+      "item": "sylvaria:sylvaria_orange_planks"
+    },
+    "s": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "id": "sylvaria:sylvaria_orange_sign",
+    "count": 3
+  }
+}

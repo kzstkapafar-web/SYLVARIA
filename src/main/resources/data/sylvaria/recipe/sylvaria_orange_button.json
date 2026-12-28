@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "#"
+  ],
+  "key": {
+    "#": {
+      "item": "sylvaria:sylvaria_orange_planks"
+    }
+  },
+  "result": {
+    "id": "sylvaria:sylvaria_orange_button",
+    "count": 1
+  }
+}

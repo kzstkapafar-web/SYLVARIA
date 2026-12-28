@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "sylvaria:sylvaria_sanguine_block"
+    }
+  ],
+  "result": {
+    "id": "sylvaria:sanguine_crystal",
+    "count": 9
+  }
+}
