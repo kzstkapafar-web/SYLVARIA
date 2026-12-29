@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "CC",
+    "CC"
+  ],
+  "key": {
+    "C": {
+      "item": "sylvaria:sylvaria_glow_crystal"
+    }
+  },
+  "result": {
+    "id": "sylvaria:sylvaria_crystal_block",
+    "count": 1
+  }
+}

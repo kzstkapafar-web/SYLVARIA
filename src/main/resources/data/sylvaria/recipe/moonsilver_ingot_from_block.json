@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "sylvaria:sylvaria_moonsilver_block"
+    }
+  ],
+  "result": {
+    "id": "sylvaria:moonsilver_ingot",
+    "count": 9
+  }
+}
