@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " u ",
+    "uec",
+    " u "
+  ],
+  "key": {
+    "u": {
+      "item": "sylvaria:umbrite_ingot"
+    },
+    "e": {
+      "item": "minecraft:ender_pearl"
+    },
+    "c": {
+      "item": "sylvaria:sanguine_crystal"
+    }
+  },
+  "result": {
+    "id": "sylvaria:shadow_orb",
+    "count": 1
+  }
+}

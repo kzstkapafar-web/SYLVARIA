@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "sylvaria:sanguine_crystal"
+    }
+  },
+  "result": {
+    "id": "sylvaria:sylvaria_sanguine_block",
+    "count": 1
+  }
+}

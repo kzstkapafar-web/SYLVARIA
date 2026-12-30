@@ -1,0 +1,8 @@
+{
+  "feature": "sylvaria:moon_cover",
+  "placement": [
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}
