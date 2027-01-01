@@ -1,0 +1,13 @@
+{
+  "type": "sylvaria:prison",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "sylvaria:prison",
+      "features": false,
+      "lakes": false,
+      "layers": [],
+      "structure_overrides": []
+    }
+  }
+}

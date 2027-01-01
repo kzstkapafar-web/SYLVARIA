@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "sylvaria:block/sylvaria_prison_seal"
+    },
+    "active=true": {
+      "model": "sylvaria:block/sylvaria_prison_seal_active"
+    }
+  }
+}

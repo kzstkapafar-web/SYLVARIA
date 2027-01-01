@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "sylvaria:sylvaria_umbrite_ore",
+    "sylvaria:sylvaria_deepslate_umbrite_ore",
+    "sylvaria:sylvaria_umbrite_block"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "sylvaria:block/sylvaria_prison_pillar"
+    },
+    "axis=x": {
+      "model": "sylvaria:block/sylvaria_prison_pillar",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "sylvaria:block/sylvaria_prison_pillar",
+      "x": 90
+    }
+  }
+}

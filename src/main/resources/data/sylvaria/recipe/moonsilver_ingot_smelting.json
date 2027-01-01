@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": [
+    {
+      "item": "sylvaria:raw_moonsilver"
+    }
+  ],
+  "result": {
+    "id": "sylvaria:moonsilver_ingot"
+  },
+  "experience": 0.7,
+  "cookingtime": 200
+}

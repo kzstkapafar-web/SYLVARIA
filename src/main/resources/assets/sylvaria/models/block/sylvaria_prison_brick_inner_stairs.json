@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "sylvaria:block/sylvaria_prison_bricks",
+    "top": "sylvaria:block/sylvaria_prison_bricks",
+    "side": "sylvaria:block/sylvaria_prison_bricks"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "type=bottom,waterlogged=false": {
+      "model": "sylvaria:block/sylvaria_prison_brick_slab"
+    },
+    "type=top,waterlogged=false": {
+      "model": "sylvaria:block/sylvaria_prison_brick_slab_top"
+    },
+    "type=double,waterlogged=false": {
+      "model": "sylvaria:block/sylvaria_prison_bricks"
+    },
+    "type=bottom,waterlogged=true": {
+      "model": "sylvaria:block/sylvaria_prison_brick_slab"
+    },
+    "type=top,waterlogged=true": {
+      "model": "sylvaria:block/sylvaria_prison_brick_slab_top"
+    },
+    "type=double,waterlogged=true": {
+      "model": "sylvaria:block/sylvaria_prison_bricks"
+    }
+  }
+}

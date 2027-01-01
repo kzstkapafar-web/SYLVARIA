@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "axis=x,waterlogged=false": {
+      "model": "sylvaria:block/sylvaria_prison_chain",
+      "x": 90,
+      "y": 90
+    },
+    "axis=x,waterlogged=true": {
+      "model": "sylvaria:block/sylvaria_prison_chain",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y,waterlogged=false": {
+      "model": "sylvaria:block/sylvaria_prison_chain"
+    },
+    "axis=y,waterlogged=true": {
+      "model": "sylvaria:block/sylvaria_prison_chain"
+    },
+    "axis=z,waterlogged=false": {
+      "model": "sylvaria:block/sylvaria_prison_chain",
+      "x": 90
+    },
+    "axis=z,waterlogged=true": {
+      "model": "sylvaria:block/sylvaria_prison_chain",
+      "x": 90
+    }
+  }
+}
